@@ -3,20 +3,27 @@
 // cây lớn theo giờ thật (tắt game vẫn lớn), nông sản cất vào kho, chất lên xe hàng thì bán ở quầy được giá +20%
 const FIM = {};
 for(const k of ["kho","chuong","ao","cho","dat","datuot","ga","vit","bo","ca","trung","sua","co","sau","m_mia","m_banh","m_kem","m_chien","mia","lua","i_tuoi","i_hat",
-  "heo","tom","cua","thit","ao_ca","ao_tom","ao_cua","ao_sen","cg_ga","cg_vit","cg_bo","cg_heo","bienbao"]) FIM[k] = Object.assign(new Image(), {src:`hd/f/${k}.png`});
+  "heo","tom","cua","thit","cachua","bap","bido","chonha","ao_ca","ao_tom","ao_cua","ao_sen","cg_ga","cg_vit","cg_bo","cg_heo","bienbao"]) FIM[k] = Object.assign(new Image(), {src:`hd/f/${k}.png`});
+// cây càng lâu càng lời mỗi vụ, nhưng lời mỗi giờ giảm dần (cây ngắn cho người chơi chăm, cây dài để treo máy) — chống lạm phát
 const CROPS = [
-  {id:"rau", n:"Rau cải",  t:120, c:2000,  y:5},
-  {id:"mia", n:"Mía",      t:240, c:3000,  y:4},
-  {id:"lua", n:"Lúa mì",   t:300, c:3000,  y:4},
-  {id:"hoa", n:"Hoa hồng", t:360, c:6000,  y:4},
-  {id:"dua", n:"Dưa hấu",  t:480, c:9000,  y:3},
-  {id:"dau", n:"Dâu tây",  t:600, c:25000, y:3},
+  {id:"rau", n:"Rau cải",  t:300,   c:5000,  y:5},
+  {id:"mia", n:"Mía",      t:600,   c:5000,  y:6},
+  {id:"lua", n:"Lúa mì",   t:900,   c:6000,  y:8},
+  {id:"hoa", n:"Hoa hồng", t:1200,  c:12000, y:5},
+  {id:"cachua", n:"Cà chua", t:1500, c:12000, y:6},
+  {id:"dua", n:"Dưa hấu",  t:1800,  c:25000, y:7},
+  {id:"bap", n:"Bắp",      t:2400,  c:24000, y:7},
+  {id:"dau", n:"Dâu tây",  t:2700,  c:70000, y:4},
+  {id:"bido", n:"Bí đỏ",   t:3600,  c:80000, y:6},
+  {id:"thanhlong", n:"Thanh long", t:7200, c:64000, y:18},
+  {id:"nho", n:"Nho",      t:10800, c:76000, y:13},
+  {id:"saurieng", n:"Sầu riêng", t:14400, c:95000, y:9},
 ];
 for(const c of CROPS) for(const s of [0,1,2]) FIM[`c_${c.id}${s}`] = Object.assign(new Image(), {src:`hd/f/c_${c.id}${s}.png`});
 IMG.bgfarm = Object.assign(new Image(), {src:"hd/bgfarm.jpg"});
 for(const k of ["ca","thu","xuong"]) IMG["bgf"+k] = Object.assign(new Image(), {src:`hd/f/bg_${k}.jpg`});
 // đồ trong kho: g = mặt hàng bán ở quầy, không có g là nguyên liệu (bán sỉ hoặc đưa vào máy)
-const FIT = {rau:{g:13}, mia:{n:"Mía",p:4000}, lua:{n:"Lúa mì",p:4000}, hoa:{g:2}, dua:{g:15}, dau:{g:35}, trung:{n:"Trứng gà",p:3000}, vit:{g:23}, sua:{n:"Sữa bò",p:12000}, ca:{n:"Cá tươi",p:15000}, tom:{n:"Tôm sú",p:22000}, cua:{n:"Cua đồng",p:26000}, sen:{g:37}, thit:{n:"Thịt heo",p:35000}, nmia:{g:1}, bmi:{g:0}, kem:{g:26}, cvien:{g:27}};
+const FIT = {rau:{g:13}, cachua:{n:"Cà chua",p:24000}, bap:{n:"Bắp",p:30000}, bido:{n:"Bí đỏ",p:55000}, thanhlong:{g:32}, nho:{g:34}, saurieng:{g:33}, mia:{n:"Mía",p:4000}, lua:{n:"Lúa mì",p:4000}, hoa:{g:2}, dua:{g:15}, dau:{g:35}, trung:{n:"Trứng gà",p:3000}, vit:{g:23}, sua:{n:"Sữa bò",p:12000}, ca:{n:"Cá tươi",p:15000}, tom:{n:"Tôm sú",p:22000}, cua:{n:"Cua đồng",p:26000}, sen:{g:37}, thit:{n:"Thịt heo",p:35000}, nmia:{g:1}, bmi:{g:0}, kem:{g:26}, cvien:{g:27}};
 const fitN = k => FIT[k].g!=null ? GOODS[FIT[k].g].n : FIT[k].n, fitP = k => FIT[k].g!=null ? GOODS[FIT[k].g].p : FIT[k].p;
 const fitSrc = k => FIT[k].g!=null ? `hd/i${FIT[k].g+1}.png` : `hd/f/${k}.png`, fitIm = k => FIT[k].g!=null ? IMG["i"+(FIT[k].g+1)] : FIM[k];
 const ANIM = {ga:{n:"Gà mái", c:80000, t:1200, out:"trung", y:3, feed:3000, lua:1, h:44},
@@ -34,13 +41,35 @@ const MACH = [{id:"m_mia", n:"Máy ép mía", c:800000, in:{mia:3}, out:"nmia", 
               {id:"m_chien", n:"Nồi chiên cá viên", c:2500000, in:{ca:3}, out:"cvien", y:8, t:300},
               {id:"m_kem", n:"Máy làm kem", c:3000000, in:{sua:2,dau:3}, out:"kem", y:6, t:360}];
 const POND = 1500000, FISH = {c:30000, t:2400, y:5}, DOG = 1000000, PLOTS = 18, FRESH = 1.2;
+// giống chó: mỗi lúc một con giữ trại (mua rồi đổi qua lại được); ch = tỉ lệ đuổi trộm
+const DOGS = [
+  {id:"vang",    n:"Chó Vàng",     c:1000000, ch:0.80, d:"Đuổi trộm 8/10 lần"},
+  {id:"corgi",   n:"Corgi",        c:2500000, ch:0.85, d:"Đuổi trộm 85%"},
+  {id:"shiba",   n:"Shiba",        c:3000000, ch:0.80, gift:1, d:"Đuổi trộm 80%, thỉnh thoảng tha quà về"},
+  {id:"husky",   n:"Husky",        c:4000000, ch:0.80, cap:20, d:"Đuổi trộm 80%, kéo xe hàng: +20 sức chứa"},
+  {id:"phuquoc", n:"Chó Phú Quốc", c:4500000, ch:0.90, d:"Đuổi trộm 90%"},
+  {id:"becgie",  n:"Becgie",       c:6000000, ch:0.95, d:"Đuổi trộm 95%"},
+  {id:"poodle",  n:"Poodle",       c:7000000, ch:0.80, fresh:0.1, d:"Đuổi trộm 80%, nông sản bán ở quầy +10% giá"}];
+// trang trí kho (+ sức chứa xe hàng) và chuồng chó (+ tỉ lệ đuổi trộm)
+const KDEC = [{id:"kd_thung", n:"Thùng gỗ", c:300000, cap:5, x:-78, y:30, h:40}, {id:"kd_bao", n:"Bao lúa", c:500000, cap:8, x:-30, y:34, h:38},
+              {id:"kd_ke", n:"Kệ dụng cụ", c:800000, cap:10, x:-150, y:-8, h:62}, {id:"kd_den", n:"Đèn dầu", c:1200000, cap:12, x:-104, y:22, h:50},
+              {id:"kd_meo", n:"Mèo bắt chuột", c:2000000, cap:15, x:30, y:38, h:44}];
+const CDEC = [{id:"cd_nha", n:"Nhà gỗ mái đỏ", c:800000, ch:0.02, d:"Thay nhà chó mới, có bồn hoa"}, {id:"cd_bat", n:"Bát ăn vàng", c:500000, ch:0.01, x:58, y:22, h:24},
+              {id:"cd_dem", n:"Đệm êm", c:300000, ch:0.01, x:-58, y:26, h:26}, {id:"cd_rao", n:"Hàng rào nhỏ", c:250000, ch:0.01, x:96, y:-6, h:40},
+              {id:"cd_bang", n:"Bảng tên", c:150000, ch:0, x:-74, y:-4, h:46, d:"Treo tên chó trước chuồng"}];
+for(const d of DOGS) FIM["d_"+d.id] = Object.assign(new Image(), {src:`hd/f/d_${d.id}.png`});
+for(const d of [...KDEC, ...CDEC]) FIM[d.id] = Object.assign(new Image(), {src:`hd/f/${d.id}.png`});
+const dogOf = f => f && f.dog ? DOGS.find(d=>d.id===f.dog) || DOGS[0] : null;
+const dogCh = () => { const f = S.farm, d = dogOf(f); return d ? Math.min(0.99, d.ch + CDEC.reduce((a,c)=>a+(f.cd[c.id]?c.ch:0), 0)) : 0; };
+const farmCap = () => { const f = S.farm; if(!f || !f.kd) return 0; const d = dogOf(f); return KDEC.reduce((a,k)=>a+(f.kd[k.id]?k.cap:0), 0) + (d&&d.cap||0); };
+const freshK = () => FRESH + ((dogOf(S.farm)||{}).fresh||0);
 const plotCost = n => Math.round(100000*Math.pow(1.35, n-6)/10000)*10000;
 // vị trí trong cảnh
 const PX = i => 264 + (i%6)*103, PY = i => 666 + Math.floor(i/6)*68, CW = 103;
 // mọi thứ đứng trên sân đất trống (hàng rào ảnh nền kết thúc ở y≈615): máy 2x2 bên phải ruộng, chuồng góc phải dưới, ao và chó góc trái dưới
 const BARN = {x:120, y:652}, PENP = {x:1150, y:836}, PEN_H = 150, PONDP = {x:122, y:836}, POND_H = 94, DOGP = {x:-28, y:744}, DOG_H = 90, MX = [876, 980, 876, 980], MYS = [735, 735, 836, 836], MH = 86;
 const now = () => Date.now();
-const fmtT = ms => { const s = Math.max(0, Math.ceil(ms/1000)); return s>=60 ? Math.floor(s/60)+" phút"+(s%60?" "+s%60+"s":"") : s+" giây"; };
+const fmtT = ms => { const s = Math.max(0, Math.ceil(ms/1000)); if(s>=3600){ const h = Math.floor(s/3600), m = Math.round(s%3600/60); return h+" giờ"+(m?" "+m+" phút":""); } return s>=60 ? Math.floor(s/60)+" phút"+(s%60?" "+s%60+"s":"") : s+" giây"; };
 
 function farmMig(s){
   s.farm = s.farm || {n:6, p:[], kho:{}, pen:0, an:[], m:{}, pond:0, fish:0, dog:0, news:[], fr:{}, sel:"rau"};
@@ -48,6 +77,7 @@ function farmMig(s){
   const f = s.farm;
   if(!f.pens){ f.pens = {}; if(f.pen) for(const a of f.an) f.pens[a.k] = f.pen; }          // chuồng chung cũ → mỗi loài một chuồng
   if(!f.ponds){ f.ponds = {}; if(f.pond) f.ponds.ca = {lv:1, f:f.fish||0}; }               // ao cá cũ → ao cá trong khu Ao cá
+  if(f.dog===1) f.dog = "vang"; f.dogs = f.dogs || {}; if(f.dog) f.dogs[f.dog] = 1; f.kd = f.kd || {}; f.cd = f.cd || {}; f.gt = f.gt || now();
 }
 const F = () => visit ? friendFarm(visit) : S.farm;
 const cropOf = id => CROPS.find(c=>c.id===id);
@@ -74,18 +104,43 @@ function farmOut(){ $("stagein").classList.remove("infarm"); }
 let farmT = 0, farmFT = 0;
 function farmTick(dt){
   if(!S.farm) return;
-  farmFT += dt; if(farmFT > 75){ farmFT = 0; farmFriends(); }
-  if(zone==="farm"){ farmT += dt; if(farmT > 1){ farmT = 0; farmBar(); } penStep(dt); }
+  farmAuto(dt); farmFT += dt; if(farmFT > 75){ farmFT = 0; farmFriends(); }
+  if(zone==="farm"){ farmT += dt; if(farmT > 1){ farmT = 0; farmBar(); dogGift(); } penStep(dt); }
+}
+// Shiba tha quà về: mỗi 40 phút một món (cộng dồn tối đa 3, kể cả lúc tắt game)
+function dogGift(){
+  const f = S.farm, d = dogOf(f); if(visit || !d || !d.gift) return; const n = Math.min(3, Math.floor((now()-f.gt)/2400000)); if(n<1) return;
+  f.gt = now(); let m = 0, da = 0; for(let i=0;i<n;i++){ if(Math.random()<0.3) da++; else m += Math.round(rnd(15000,45000)/1000)*1000; }
+  if(m) addMoney(m); if(da){ S.mat = S.mat||{}; S.mat.da = (S.mat.da||0)+da; } sfx("coin");
+  floatText(DOGP.x+40, DOGP.y-DOG_H-20, "Shiba tha quà về!", "#ffe9a0"); toast(`Shiba tha về ${[m?fmt(m):"", da?da+" đá mài":""].filter(Boolean).join(" và ")}!`, 3500); hudUpdate();
 }
 function farmOffline(mins){ for(let i=0; i<Math.min(6, Math.floor(mins/12)); i++) farmFriends(true); }
 // bạn bè ghé: hái trộm cây chín lâu, hoặc bắt sâu giúp. Có chó thì thường bị đuổi.
+function dogModal(){
+  const f = S.farm, ch = Math.round(dogCh()*100);
+  openModal("Chó giữ trại","uif",`<div class="frow"><span>${f.dog?`Đang giữ trại: <b>${dogOf(f).n}</b> · đuổi trộm <b>${ch}%</b>`:"Chưa có chó giữ trại. Bạn bè sẽ ghé hái trộm nông sản chín lâu."}</span></div>
+    <div class="fgrid">${DOGS.map(d=>{ const own = f.dogs[d.id], on = f.dog===d.id; return `<div class="fc ${on?"on":""}"><img src="hd/f/d_${d.id}.png"><b>${d.n}</b><small>${d.d}</small>${on?`<div class="btn" disabled>Đang giữ trại</div>`:own?`<div class="btn blue" data-dg="${d.id}">Cho giữ trại</div>`:`<div class="btn green" data-db="${d.id}" ${S.money<d.c?"disabled":""}>${fmt(d.c)}</div>`}</div>`; }).join("")}</div>
+    <h4 class="fh">Trang trí chuồng chó <small>(mỗi món thêm tỉ lệ đuổi trộm)</small></h4>
+    <div class="fgrid">${CDEC.map(c=>`<div class="fc ${f.cd[c.id]?"on":""}"><img src="hd/f/${c.id}.png"><b>${c.n}</b><small>${c.d||""}${c.ch?`${c.d?" · ":""}+${Math.round(c.ch*100)}% đuổi trộm`:""}</small>${f.cd[c.id]?`<div class="btn" disabled>Đã có</div>`:`<div class="btn green" data-cb="${c.id}" ${S.money<c.c||!f.dog?"disabled":""}>${f.dog?fmt(c.c):"Cần có chó"}</div>`}</div>`).join("")}</div>`,{cls:"w960"});
+  const done = t => { sfx("buy"); toast(t); dogModal(); hudUpdate(); farmBar(); save(); };
+  document.querySelectorAll("[data-db]").forEach(e=>e.onclick=()=>{ const d = DOGS.find(x=>x.id===e.dataset.db); if(S.money<d.c) return; S.money -= d.c; f.dogs[d.id] = 1; f.dog = d.id; f.gt = now(); done(`${d.n} về giữ trại rồi!`); });
+  document.querySelectorAll("[data-dg]").forEach(e=>e.onclick=()=>{ f.dog = e.dataset.dg; f.gt = now(); done(`${dogOf(f).n} ra giữ trại`); });
+  document.querySelectorAll("[data-cb]").forEach(e=>e.onclick=()=>{ const c = CDEC.find(x=>x.id===e.dataset.cb); if(S.money<c.c) return; S.money -= c.c; f.cd[c.id] = 1; done(`Đã thêm ${c.n.toLowerCase()} cho chuồng chó`); });
+}
+function kdModal(){
+  const f = S.farm, n = KDEC.reduce((a,k)=>a+(f.kd[k.id]?k.cap:0), 0);
+  openModal("Trang trí kho","uif",`<div class="frow"><span>Đồ trang trí bày quanh kho, mỗi món cho xe hàng chở thêm vài món. Đang được <b>+${n}</b> chỗ.</span><div class="btn" id="fkb">Về kho</div></div>
+    <div class="fgrid">${KDEC.map(k=>`<div class="fc ${f.kd[k.id]?"on":""}"><img src="hd/f/${k.id}.png"><b>${k.n}</b><small>Xe hàng +${k.cap} chỗ</small>${f.kd[k.id]?`<div class="btn" disabled>Đã có</div>`:`<div class="btn green" data-kb="${k.id}" ${S.money<k.c?"disabled":""}>${fmt(k.c)}</div>`}</div>`).join("")}</div>`,{cls:"w960"});
+  $("fkb").onclick = khoModal;
+  document.querySelectorAll("[data-kb]").forEach(e=>e.onclick=()=>{ const k = KDEC.find(x=>x.id===e.dataset.kb); if(S.money<k.c) return; S.money -= k.c; f.kd[k.id] = 1; sfx("buy"); toast(`Đã bày ${k.n.toLowerCase()} ở kho`); kdModal(); hudUpdate(); save(); });
+}
 function farmFriends(quiet){
   if(!friends.length) return; const f = pick(friends), P = S.farm.p.filter(Boolean);
   const old = P.filter(p=>ripe(p) && now()-(p.t0+p.d) > 120000 && (p.lost||0) < cropOf(p.c).y-1), bad = P.filter(p=>pestOn(p) && !ripe(p));
   let t = null;
   if(old.length && Math.random() < 0.3){
     const p = pick(old);
-    if(S.farm.dog && Math.random() < 0.8) t = `Chó giữ trại đuổi <b>${f.name}</b> chạy mất dép khi định hái trộm ${cropOf(p.c).n}!`;
+    if(S.farm.dog && Math.random() < dogCh()) t = `${dogOf(S.farm).n} đuổi <b>${f.name}</b> chạy mất dép khi định hái trộm ${cropOf(p.c).n}!`;
     else { p.lost = (p.lost||0) + 1; t = `<b>${f.name}</b> ghé hái trộm 1 ${cropOf(p.c).n}${S.farm.dog?"":" (nuôi chó giữ trại để đuổi trộm)"}`; }
   } else if(bad.length && Math.random() < 0.35){ const p = pick(bad); p.ok = 1; t = `<b>${f.name}</b> ghé ${p.ev==="sau"?"bắt sâu":"nhổ cỏ"} giúp ô ${cropOf(p.c).n}`; }
   if(!t) return;
@@ -101,15 +156,15 @@ function farmNews(){
 function farmBar(){
   if(zone!=="farm") return; const b = $("rbar");
   if(visit){ const d = frDay(visit); b.innerHTML = `<div class="rinfo"><b>Trang trại của ${visit.name}</b><span>Giúp ${d.help}/10</span><span>Hái trộm ${d.st}/3</span></div><div class="btn gray" id="fb9">Về khu phố</div>`; $("fb9").onclick=()=>setZone("kp"); b.dataset.k=""; return; }
-  const f = S.farm, sel = cropOf(f.sel), k = [fSub, f.sel, f.p.filter(ripe).length, f.p.filter(p=>p&&!p.w&&!ripe(p)).length, khoN(), farmReady(), FSUB.map(z=>subReady(z.k)).join(""), f.news.filter(x=>!x.seen).length].join();
+  const f = S.farm, sel = cropOf(f.sel), k = [fSub, f.sel, f.p.filter(ripe).length, f.p.filter(p=>p&&!p.w&&!ripe(p)).length, khoN(), farmReady(), FSUB.map(z=>subReady(z.k)).join(""), f.news.filter(x=>!x.seen).length, FAUTO.map(a=>+fAuto(a.k)).join("")].join();
   if(b.dataset.k===k) return; b.dataset.k = k;
   b.innerHTML = `<div class="rinfo" id="fb0" style="cursor:pointer"><b>Trang trại${f.news.some(x=>!x.seen)?` <i class="fdot">!</i>`:""}</b><span>Kho ${khoN()} món</span></div>
     <div class="btn fsel" id="fb1"><img src="${FIM["c_"+f.sel+"2"].src}">${sel.n}</div>
-    <div class="btn green" id="fb2" ${farmReady()?"":"disabled"}>Thu hoạch hết</div><div class="btn blue" id="fb3"><img class=ic src="hd/f/i_tuoi.png">Tưới hết</div>
+    <div class="btn green" id="fb2" ${farmReady()?"":"disabled"}>Thu hoạch hết</div><div class="btn blue" id="fb3"><img class=ic src="hd/f/i_tuoi.png">Tưới hết</div><div class="btn ${FAUTO.some(a=>fAuto(a.k))?"green":""}" id="fb6">Tự động</div>
     <div class="btn" id="fb4"><img class=ic src="hd/f/kho.png">Kho</div><div class="btn" id="fb5">Mở rộng</div>
     <div class="rtabs">${FSUB.map(z=>`<div class="${z.k===fSub?"on":""}" data-fz="${z.k}">${z.n}${subReady(z.k)&&z.k!==fSub?` <i class="fdot">!</i>`:""}</div>`).join("")}</div>`;
   document.querySelectorAll("[data-fz]").forEach(e=>e.onclick=()=>fGo(e.dataset.fz));
-  $("fb0").onclick = farmNews; $("fb1").onclick = ()=>seedModal(); $("fb2").onclick = harvestAll; $("fb3").onclick = waterAll; $("fb4").onclick = khoModal; $("fb5").onclick = shopModal;
+  $("fb0").onclick = farmNews; $("fb1").onclick = ()=>seedModal(); $("fb2").onclick = harvestAll; $("fb3").onclick = waterAll; $("fb4").onclick = khoModal; $("fb5").onclick = shopModal; $("fb6").onclick = fAutoModal;
 }
 // ---------- hành động ----------
 function plant(i, quiet){
@@ -120,10 +175,29 @@ function plant(i, quiet){
   if(!quiet){ sfx("pop"); floatText(PX(i), PY(i)-40, "-"+fmt(c.c), "#ffd0a0"); hudUpdate(); }
   return true;
 }
-function water(p, i){ if(p.w || ripe(p)) return false; const left = p.t0 + p.d - now(); p.w = 1; p.t0 -= left*0.2; floatText(PX(i), PY(i)-60, "Tưới nước", "#9fe0ff"); gainXp(1); return true; }
+// ---- Tự động: tưới, thu hoạch, trồng; chạy khi đang mở game, dù đang ở khu nào
+const FAUTO = [{k:"w", lv:15, n:"Tự động tưới", d:"Tưới mọi ô chưa tưới", img:"i_tuoi"}, {k:"h", lv:25, n:"Tự động thu hoạch", d:"Ruộng, ao, chuồng và máy, cất hết vào kho", img:"kho"}, {k:"p", lv:35, n:"Tự động trồng", d:"Gieo hạt đang chọn vào ô trống", img:"i_hat"}];
+const fAuto = k => !!(S.farm.au && S.farm.au[k] && S.lvl >= FAUTO.find(a=>a.k===k).lv);
+const fSee = () => zone==="farm" && !visit && fSub==="ruong";          // chỉ hiện chữ bay khi đang đứng ở ruộng
+const fFloat = (...a) => { if(fSee()) floatText(...a); };
+let fauT = 3;
+function farmAuto(dt){
+  fauT -= dt; if(fauT > 0 || !S.farm.au) return; fauT = 3; const f = S.farm; let n = 0, ch = 0;
+  if(fAuto("h") && farmReady()){ n = harvestCore(); ch = 1; }
+  if(fAuto("p")) for(let i=0;i<f.n;i++) if(!f.p[i] && plant(i, true)) ch = 1;
+  if(fAuto("w")) f.p.forEach((p,i)=>{ if(p && water(p,i)) ch = 1; });
+  if(!ch) return; if(n && zone==="farm" && !visit){ sfx("coin"); toast(`Tự thu hoạch ${n} món vào kho`, 1800); } farmBar(); hudUpdate();
+}
+function fAutoModal(){
+  const f = S.farm; f.au = f.au || {};
+  openModal("Trang trại tự động","uif",`<div class="sets fau">${FAUTO.map(a=>{ const ok = S.lvl>=a.lv; return `<div class="srow ${ok?"":"off"}"><img src="hd/f/${a.img}.png"><b>${a.n}<small>${a.d}</small></b>${ok?sw("fau_"+a.k, f.au[a.k]):`<span class="lkv"><img class=ic src=hd/e/lock.svg> Mở ở cấp ${a.lv}</span>`}</div>`; }).join("")}</div>
+    <div class="note">Đang trồng: <b>${cropOf(f.sel).n}</b>, hạt ${fmt(cropOf(f.sel).c)} một ô (đổi ở nút hạt giống). Chỉ chạy khi đang mở game. Sâu và cỏ vẫn cần bạn bắt.</div>`,{cls:"w700"});
+  for(const a of FAUTO) if(S.lvl>=a.lv) $("fau_"+a.k).onclick = ()=>{ f.au[a.k] = f.au[a.k]?0:1; fauT = 0; sfx("pop"); save(); fAutoModal(); };
+}
+function water(p, i){ if(p.w || ripe(p)) return false; const left = p.t0 + p.d - now(); p.w = 1; p.t0 -= left*0.2; fFloat(PX(i), PY(i)-60, "Tưới nước", "#9fe0ff"); gainXp(1); return true; }
 function harvest(i){
   const f = S.farm, p = f.p[i], n = plotYield(p); khoAdd(p.c, n); f.p[i] = null; gainXp(2*n);
-  floatText(PX(i), PY(i)-70, `+${n} ${cropOf(p.c).n}`, "#b9f5a0"); coinPop(PX(i), PY(i)-40); return n;
+  fFloat(PX(i), PY(i)-70, `+${n} ${cropOf(p.c).n}`, "#b9f5a0"); if(fSee()) coinPop(PX(i), PY(i)-40); return n;
 }
 function anFeed(a){
   const A = ANIM[a.k], f = S.farm; if(a.f) return 0;
@@ -135,12 +209,16 @@ function collectAn(a){ const A = ANIM[a.k]; khoAdd(A.out, A.y); a.f = 0; gainXp(
 function mCollect(M){ khoAdd(M.out, M.y); S.farm.m[M.id].t0 = 0; gainXp(4*M.y); }
 function mCan(M){ return Object.entries(M.in).every(([k,n])=>(S.farm.kho[k]||0) >= n); }
 function mStart(M){ if(!mCan(M)) return false; for(const [k,n] of Object.entries(M.in)){ S.farm.kho[k] -= n; if(!S.farm.kho[k]) delete S.farm.kho[k]; } S.farm.m[M.id].t0 = now(); return true; }
-function harvestAll(){
+function harvestCore(){
   const f = S.farm; let n = 0;
   f.p.forEach((p,i)=>{ if(ripe(p)) n += harvest(i); });
   for(const a of f.an) if(anReady(a)){ n += collectAn(a); anFeed(a); }
   for(const M of MACH) if(mState(M.id)==="done"){ mCollect(M); n += M.y; mStart(M); }
   for(const k in f.ponds) if(pondReady(k)){ n += pondGet(k); pondSeed(k, true); }
+  return n;
+}
+function harvestAll(){
+  const n = harvestCore();
   if(n){ sfx("coin"); toast(`Thu được ${n} món, đã cất vào kho. Gà vịt được cho ăn lại, máy chạy tiếp nếu đủ nguyên liệu.`, 3500); } farmBar(); hudUpdate(); save();
 }
 function waterAll(){ let n = 0; S.farm.p.forEach((p,i)=>{ if(p && water(p,i)) n++; }); if(n){ sfx("pop"); toast(`Đã tưới ${n} ô: cây lớn nhanh hơn và được thêm 1 nông sản`); } else toast("Không có ô nào cần tưới"); farmBar(); }
@@ -162,7 +240,7 @@ function farmDown(p){
     return toast(`${cropOf(q.c).n}: còn ${fmtT(q.t0+q.d-now())} nữa là chín`);
   }
   for(let i=0;i<3;i++){ const y = SIGN.y-118+i*40; if(Math.abs(p.x-SIGN.x-10) < 85 && p.y > y-20 && p.y < y+18) return fGo(FSUB[i+1].k); }
-  if(Math.abs(p.x-DOGP.x) < 58 && p.y > DOGP.y-DOG_H && p.y < DOGP.y+8){ if(!f.dog) return shopModal(); sfx("pop"); return floatText(DOGP.x, DOGP.y-DOG_H-12, pick(["Gâu gâu!","Vàng canh trại nè!","Gâu! Có trộm hông?"]), "#ffe9a0"); }
+  if(Math.abs(p.x-DOGP.x) < 58 && p.y > DOGP.y-DOG_H && p.y < DOGP.y+8){ return dogModal(); }
   if(Math.abs(p.x-BARN.x) < 130 && p.y > BARN.y-215 && p.y < BARN.y+8){ go(BARN.x+120, BARN.y+40); return khoModal(); }
   player.tx = Math.max(left()+60, Math.min(right()-60, p.x)); player.ty = Math.max(640, Math.min(830, p.y)); floatText(player.tx, player.ty-6, "•", "#fff");
 }
@@ -209,11 +287,12 @@ function seedModal(i){
 }
 function khoModal(){
   const f = S.farm, ks = Object.keys(f.kho).filter(k=>f.kho[k]>0), room = cap()-invCount();
-  openModal("Kho trang trại","uif",`<div class="frow"><span>Túi hàng còn trống <b>${Math.max(0,room)}</b> chỗ. Hàng nhà trồng bày bán ở quầy được giá <b>+20%</b>.</span><div class="btn green" id="fka" ${room<=0||!ks.some(k=>FIT[k].g!=null)?"disabled":""}>Chất hết lên xe hàng</div></div>
-    <div class="fgrid">${ks.map(k=>{ const g = FIT[k].g!=null; return `<div class="fc"><i>x${f.kho[k]}</i><img src="${fitSrc(k)}"><b>${fitN(k)}</b><small>${g?"Bán ở quầy ~"+fmt(Math.round(fitP(k)*FRESH)):"Nguyên liệu, bán sỉ "+fmt(fitP(k))}</small>${g?`<div class="btn" data-up="${k}" ${room<=0?"disabled":""}>Lên xe hàng</div>`:""}<div class="btn gray" data-sell="${k}">Bán sỉ ${fmt(Math.round(fitP(k)*(g?0.6:1))*f.kho[k])}</div></div>`; }).join("") || "<p>Kho trống. Ra ruộng thu hoạch nhé!</p>"}</div>`,{cls:"w960"});
+  openModal("Kho trang trại","uif",`<div class="frow"><span>Túi hàng còn trống <b>${Math.max(0,room)}</b> chỗ. Hàng nhà trồng bày bán ở quầy được giá <b>+${Math.round((freshK()-1)*100)}%</b>.</span><div class="btn" id="fkd">Trang trí kho</div><div class="btn green" id="fka" ${room<=0||!ks.some(k=>FIT[k].g!=null)?"disabled":""}>Chất hết lên xe hàng</div></div>
+    <div class="fgrid">${ks.map(k=>{ const g = FIT[k].g!=null; return `<div class="fc"><i>x${f.kho[k]}</i><img src="${fitSrc(k)}"><b>${fitN(k)}</b><small>${g?"Bán ở quầy ~"+fmt(Math.round(fitP(k)*freshK())):"Nguyên liệu, bán sỉ "+fmt(fitP(k))}</small>${g?`<div class="btn" data-up="${k}" ${room<=0?"disabled":""}>Lên xe hàng</div>`:""}<div class="btn gray" data-sell="${k}">Bán sỉ ${fmt(Math.round(fitP(k)*(g?0.6:1))*f.kho[k])}</div></div>`; }).join("") || "<p>Kho trống. Ra ruộng thu hoạch nhé!</p>"}</div>`,{cls:"w960"});
   const up = k => { const q = Math.min(f.kho[k], cap()-invCount()); if(q<=0) return 0; const g = FIT[k].g; S.inv[g] = (S.inv[g]||0)+q; S.fresh[g] = (S.fresh[g]||0)+q; f.kho[k] -= q; if(!f.kho[k]) delete f.kho[k]; return q; };
   document.querySelectorAll("[data-up]").forEach(e=>e.onclick=()=>{ const q = up(e.dataset.up); if(q){ sfx("buy"); toast(`Đã chất ${q} ${fitN(e.dataset.up)} lên xe hàng`); } khoModal(); hudUpdate(); });
   document.querySelectorAll("[data-sell]").forEach(e=>e.onclick=()=>{ const k = e.dataset.sell, m = Math.round(fitP(k)*(FIT[k].g!=null?0.6:1))*f.kho[k]; addMoney(m); delete f.kho[k]; sfx("coin"); toast("Bán sỉ được "+fmt(m)); khoModal(); hudUpdate(); });
+  $("fkd").onclick = kdModal;
   $("fka").onclick = ()=>{ let n = 0; for(const k of ks) if(FIT[k].g!=null) n += up(k); sfx(n?"buy":"bad"); toast(n?`Đã chất ${n} món lên xe hàng`:"Túi hàng đầy rồi"); khoModal(); hudUpdate(); };
 }
 function penModal(k){
@@ -229,7 +308,7 @@ function penModal(k){
 function machModal(){
   const f = S.farm;
   openModal("Máy chế biến","uif",`<div class="fgrid">${MACH.map(M=>{ const st = mState(M.id), ins = Object.entries(M.in).map(([k,n])=>`<span class="${(f.kho[k]||0)>=n?"ok":"no"}">${n} ${fitN(k)}</span>`).join(" + ");
-    return `<div class="fc ${st==="done"?"on":""}"><img src="hd/f/${M.id}.png"><b>${M.n}</b><small class="fin">${ins} → ${M.y} ${fitN(M.out)}</small><small>${fmtT(M.t*1000)} · mỗi món ~${fmt(Math.round(fitP(M.out)*FRESH))}</small>
+    return `<div class="fc ${st==="done"?"on":""}"><img src="hd/f/${M.id}.png"><b>${M.n}</b><small class="fin">${ins} → ${M.y} ${fitN(M.out)}</small><small>${fmtT(M.t*1000)} · mỗi món ~${fmt(Math.round(fitP(M.out)*freshK()))}</small>
       ${st==="none"?`<div class="btn" data-mb="${M.id}" ${S.money<M.c?"disabled":""}>Mua ${fmt(M.c)}</div>`:st==="done"?`<div class="btn green" data-mc="${M.id}">Lấy hàng</div>`:st==="run"?`<small>Đang làm, còn ${fmtT(f.m[M.id].t0+M.t*1000-now())}</small>`:`<div class="btn green" data-ms="${M.id}" ${mCan(M)?"":"disabled"}>Bắt đầu</div>`}</div>`; }).join("")}</div>`,{cls:"w960"});
   const M = id => MACH.find(m=>m.id===id);
   document.querySelectorAll("[data-mb]").forEach(e=>e.onclick=()=>{ const m = M(e.dataset.mb); if(S.money<m.c) return; S.money -= m.c; f.m[m.id] = {t0:0}; sfx("buy"); machModal(); hudUpdate(); });
@@ -243,13 +322,14 @@ function shopModal(){
     ${card("hd/f/dat.png","Ô đất",`Đang có ${f.n}/${PLOTS} ô`,f.n>=PLOTS?"Đã đủ":fmt(pc),"fs1",f.n<PLOTS&&S.money>=pc)}
     ${Object.keys(PONDS).map(k=>card(pondSrc(k),PONDS[k].n,`Khu Ao cá · ${fmtT(PONDS[k].t*1000)} được ${PONDS[k].y} ${fitN(PONDS[k].out)}`,f.ponds[k]?"Đã có":fmt(PONDS[k].c),"fp_"+k,!f.ponds[k]&&S.money>=PONDS[k].c)).join("")}
     ${Object.keys(ANIM).map(k=>card(penSrc(k),"Chuồng "+ANIM[k].n.toLowerCase(),`Khu Chăn nuôi · nuôi ${PEN[1].sl} con, nâng được 3 bậc`,f.pens[k]?"Đã có":fmt(PEN[1].c*PENK[k]),"fc_"+k,!f.pens[k]&&S.money>=PEN[1].c*PENK[k])).join("")}
-    ${card("hd/f/cho.png","Chó giữ trại","Đuổi bạn bè hái trộm (8/10 lần)",f.dog?"Đã có":fmt(DOG),"fs4",!f.dog&&S.money>=DOG)}
+    ${card("hd/f/d_"+(f.dog||"vang")+".png","Chó giữ trại",f.dog?`Đang có ${dogOf(f).n} · đuổi trộm ${Math.round(dogCh()*100)}%`:`${DOGS.length} giống chó, đuổi bạn bè hái trộm`,"Xem các giống chó","fs4",true)}
+    ${card("hd/f/kd_meo.png","Trang trí kho",`${KDEC.filter(k=>f.kd[k.id]).length}/${KDEC.length} món · xe hàng +${KDEC.reduce((a,k)=>a+(f.kd[k.id]?k.cap:0),0)} chỗ`,"Xem đồ trang trí","fs5",true)}
     ${MACH.map((M,i)=>card(`hd/f/${M.id}.png`,M.n,`Làm ${fitN(M.out)}`,f.m[M.id]?"Đã có":fmt(M.c),"fm"+i,!f.m[M.id]&&S.money>=M.c)).join("")}</div>`,{cls:"w960"});
   const buy = (c, fn, t) => { if(S.money<c) return; S.money -= c; fn(); sfx("buy"); toast(t); shopModal(); hudUpdate(); farmBar(); };
   $("fs1").onclick = ()=>buy(pc, ()=>f.n++, "Đã mở thêm ô đất");
   for(const k in PONDS) $("fp_"+k).onclick = ()=>buy(PONDS[k].c, ()=>f.ponds[k]={lv:1,f:0}, `Đã đào ${PONDS[k].n.toLowerCase()}! Vào khu Ao cá bấm ao để thả giống`);
   for(const k in ANIM) $("fc_"+k).onclick = ()=>buy(PEN[1].c*PENK[k], ()=>f.pens[k]=1, `Đã xây chuồng ${ANIM[k].n.toLowerCase()}! Vào khu Chăn nuôi để mua con giống`);
-  $("fs4").onclick = ()=>buy(DOG, ()=>f.dog=1, "Có chó Vàng giữ trại rồi!");
+  $("fs4").onclick = dogModal; $("fs5").onclick = kdModal;
   MACH.forEach((M,i)=>$("fm"+i).onclick = ()=>buy(M.c, ()=>f.m[M.id]={t0:0}, `Đã mua ${M.n}`));
 }
 
@@ -277,7 +357,12 @@ function farmItems(items){
   if(!visit && fSub!=="ruong") return subItems(items);
   if(mine) items.push({y:SIGN.y, f:()=>signPost()});
   items.push({y:BARN.y, f:()=>{ shadow(BARN.x, BARN.y-6, 120, 14); fspr(FIM.kho, BARN.x, BARN.y, 205); if(mine){ const n = khoN(); fov.push(()=>label(BARN.x, BARN.y-214, n?`Kho (${n})`:"Kho", "#fff", 16)); } }});
-  items.push({y:DOGP.y, f:()=>{ if(f.dog){ const b = Math.abs(Math.sin(S.t*2))*1.5; shadow(DOGP.x, DOGP.y-4, 50, 8); fspr(FIM.cho, DOGP.x, DOGP.y-b, DOG_H); } else if(mine) fGhost(FIM.cho, DOGP.x, DOGP.y, DOG_H, "Chó giữ trại", fmt(DOG)); }});
+  const cd = mine ? f.cd : {}, kd = mine ? f.kd : {};
+  for(const k of KDEC) if(kd[k.id]) items.push({y:BARN.y+k.y, f:()=>{ const b = k.id==="kd_meo" ? Math.abs(Math.sin(S.t*1.5))*1.2 : 0; shadow(BARN.x+k.x, BARN.y+k.y-3, k.h*0.55, 6); fspr(FIM[k.id], BARN.x+k.x, BARN.y+k.y-b, k.h); }});
+  for(const c of CDEC) if(c.x!=null && cd[c.id]) items.push({y:DOGP.y+c.y, f:()=>{ fspr(FIM[c.id], DOGP.x+c.x, DOGP.y+c.y, c.h); if(c.id==="cd_bang"&&f.dog) fov.push(()=>label(DOGP.x+c.x, DOGP.y+c.y-c.h-10, dogOf(f).n, "#ffe9a0", 13)); }});
+  items.push({y:DOGP.y, f:()=>{ if(f.dog){ const b = Math.abs(Math.sin(S.t*2))*1.5, hi = cd.cd_nha ? FIM.cd_nha : FIM.chonha, dim = FIM["d_"+(typeof f.dog==="string"?f.dog:"vang")];
+      shadow(DOGP.x, DOGP.y-4, 56, 9); fspr(hi, DOGP.x-8, DOGP.y-6, DOG_H*0.92); fspr(dim, DOGP.x+30, DOGP.y+14-b, DOG_H*0.62); }
+    else if(mine) fGhost(FIM.cho, DOGP.x, DOGP.y, DOG_H, "Chó giữ trại", fmt(DOG)); }});
   for(let i=0; i<PLOTS; i++){ const x = PX(i), y = PY(i), p = f.p[i];
     if(i >= f.n){ if(i===f.n && mine) items.push({y, f:()=>{ fspr(FIM.dat, x, y+4, 42, false, 0.35); cx.save(); cx.setLineDash([8,6]); cx.lineDashOffset = -S.t*12; cx.strokeStyle="#fff"; cx.lineWidth=3; cx.beginPath(); cx.ellipse(x, y-10, 44, 15, 0, 0, 7); cx.stroke(); cx.restore(); fov.push(()=>{ label(x, y-28, "+ Mở ô", "#fff", 14); label(x, y-11, fmt(plotCost(f.n)), "#ffe35a", 12); }); }}); continue; }
     items.push({y, f:()=>{
@@ -295,7 +380,7 @@ function farmOver(){ for(const f of fov) f(); fov = []; }
 function frDay(fr){ const d = S.farm.fr[fr.id], k = dayKey(); if(!d || d.d!==k) S.farm.fr[fr.id] = {d:k, help:0, st:0}; return S.farm.fr[fr.id]; }
 function friendFarm(fr){
   const k = dayKey(); if(fr.farm && fr.farm.k===k) return fr.farm;
-  let h = (fr.id*977 + k.length*31 + new Date().getDate()*131) % 2147483646 + 1; const r = () => (h = h*16807 % 2147483647)/2147483647, T = now();
+  let h = ((fr.num||fr.id)*977 + k.length*31 + new Date().getDate()*131) % 2147483646 + 1; const r = () => (h = h*16807 % 2147483647)/2147483647, T = now();
   const n = Math.min(PLOTS, 8 + fr.lv % 11), p = [];
   for(let i=0;i<n;i++){ if(r() < 0.12){ p.push(null); continue; } const c = CROPS[Math.floor(r()*CROPS.length)], d = c.t*1000, ok = r() < 0.45;
     p.push(ok ? {c:c.id, t0:T-d-r()*600000, d, w:1} : {c:c.id, t0:T-d*r()*0.8, d, w:r()<0.5?1:0, ev:r()<0.55?(r()<0.5?"sau":"co"):null, at:T-1000}); }

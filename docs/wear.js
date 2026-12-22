@@ -18,7 +18,16 @@ const SETS = [
     hat:{m:"Băng trán sao vàng", f:"Băng đô sao vàng", p:3500000, b:{khon:10}}, top:{m:"Áo đấu đỏ", f:"Áo đấu đỏ", p:5500000, b:{dep:11}}, bottom:{m:"Quần đùi trắng", f:"Quần đùi trắng", p:4500000, b:{khoe:9}, cap:36}, shoes:{m:"Giày đinh vàng", f:"Giày đinh vàng", p:3800000, b:{khoe:8}, spd:0.14}},
   {m:"Siêu Sao Sân Khấu", f:"Nữ Hoàng Sân Khấu", lv:30, r:5, c:"#ff6bf0", all:22, spd:0.15,
     hat:{m:"Nón phớt kim sa", f:"Vương miện đá tím", p:20000000, b:{khon:18}}, top:{m:"Áo khoác kim sa", f:"Áo diễn kim sa", p:30000000, b:{dep:21}}, bottom:{m:"Quần diễn sọc bạc", f:"Váy xòe lấp lánh", p:25000000, b:{khoe:16}, cap:70}, shoes:{m:"Giày bạc cổ cao", f:"Bốt bạc", p:20000000, b:{khoe:14}, spd:0.16}},
+  {m:"Áo Dài Tết 2027", f:"Áo Dài Xuân 2027", lv:1, r:4, c:"#ff3b30", all:10, spd:0.08, ev:1,
+    hat:{m:"Khăn đóng Tết", f:"Khăn mấn hoa mai", p:2500000, b:{khon:8}}, top:{m:"Áo dài gấm đỏ", f:"Áo dài đỏ hoa mai", p:3500000, b:{dep:9}}, bottom:{m:"Quần lụa trắng", f:"Quần lụa trắng", p:3000000, b:{khoe:7}, cap:30}, shoes:{m:"Giày vải đen", f:"Hài thêu đỏ", p:2500000, b:{khoe:6}, spd:0.08}},
+  {m:"Giáng Sinh An Lành", f:"Công Chúa Tuyết", lv:1, r:4, c:"#2fbf6b", all:10, spd:0.08, ev:"noel",
+    hat:{m:"Nón ông già Noel", f:"Nón len Noel", p:2500000, b:{khon:8}}, top:{m:"Áo khoác Noel", f:"Áo choàng Noel", p:3500000, b:{dep:9}}, bottom:{m:"Quần nhung xanh", f:"Váy Noel viền bông", p:3000000, b:{khoe:7}, cap:30}, shoes:{m:"Ủng lông đen", f:"Ủng lông đen", p:2500000, b:{khoe:6}, spd:0.08}},
+  {m:"ZELDA PHONE", f:"ZELDA PHONE", lv:1, r:4, c:"#d4b06a", all:10, spd:0.08, ev:"zelda",
+    hat:{m:"Nón ZELDA PHONE", f:"Nón ZELDA PHONE", p:2500000, b:{khon:8}}, top:{m:"Áo polo viền vàng", f:"Áo polo viền vàng", p:3500000, b:{dep:9}}, bottom:{m:"Quần jean xám", f:"Váy xếp ly đen", p:3000000, b:{khoe:7}, cap:30}, shoes:{m:"Giày trắng sọc vàng", f:"Giày trắng sọc vàng", p:2500000, b:{khoe:6}, spd:0.08}},
 ];
+// lịch mở bán đồ sự kiện: [ngày bắt đầu, ngày kết thúc] dạng new Date(năm, tháng-1, ngày); null = chưa mở (bản thử thì luôn mở)
+const EVDAY = {noel:null, zelda:null};
+const evOpen = st => { if(!st.ev) return true; if(st.ev===1) return tetOn(); if(TET_THU) return true; const d=EVDAY[st.ev], t=Date.now(); return !!d && t>=+d[0] && t<+d[1]; };
 SETS.forEach((s,i)=>{ if(s.r===undefined) s.r=i; });                    // r: độ hiếm
 const SORD = SETS.map((s,i)=>i).slice(1).sort((a,b)=>SETS[a].lv-SETS[b].lv), SDESC = [...SORD].reverse();   // thứ tự theo cấp mở
 const WMAX = 5;
@@ -41,16 +50,16 @@ function layer(g,n,p){
   const id = p==="veh" ? `o_${g}_veh` : `o_${g}${n}_${p}`;
   return LAYER[id] || (LAYER[id] = new Promise(ok=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>{ delete LAYER[id]; ok(n&&p!=="veh" ? layer(g,0,p) : null); }; im.src=`hd/${id}.png`; }));
 }
-const dkey = (g,w) => g+PARTK.map(p=>w[p]).join("")+(S&&S.helm||1);
+const dkey = (g,w) => g+PARTK.map(p=>(+w[p]||0).toString(36)).join("")+(S&&S.helm||1);
 const myKey = () => dkey(S.sex,S.wear);
 function doll(key){
   let d = DOLLS[key];
   if(!d){
     d = DOLLS[key] = {key, f:{}, url:{}, ok:false};
-    const g = key[0], w = {}; PARTK.forEach((p,i)=>w[p]=+key[i+1]);
+    const g = key[0], w = {}; PARTK.forEach((p,i)=>w[p]=parseInt(key[i+1],36)||0);
     d.set = setOf(w);
     d.wait = Promise.all([layer(g,0,"veh"), ...["bottom","shoes","top","hat"].map(p=>layer(g,w[p],p)), layer(g,0,"hat"), helmLoad(key[5]||1)]).then(ls=>{
-      for(const k in DOLL[g]){ const m = DOLL[g][k], c = document.createElement("canvas"), P = 26; c.width=m.w+P*2; c.height=m.h+P*2; const x=c.getContext("2d");
+      for(const k in DOLL[g]){ if(key[6]&&k[0]!=="w") continue; const m = DOLL[g][k], c = document.createElement("canvas"), P = 26; c.width=m.w+P*2; c.height=m.h+P*2; const x=c.getContext("2d");
         const rd=k[0]==="r"; ls.forEach((im,i)=>{ if(!im||i===(rd?4:5)) return; if(i===6){ if(rd) helmOn(x,im,g,k,m,P); return; } if(i===0){ if(k[0]==="r") x.drawImage(im,m.x,m.y-500,m.w,m.h,P,P,m.w,m.h); } else x.drawImage(im,m.x,m.y,m.w,m.h,P,P,m.w,m.h); });
         d.f[k] = {c, m, P}; if(d.set) d.f[k].g = glowOf(c, SETS[d.set].c); }
       d.ok = true;
@@ -58,7 +67,7 @@ function doll(key){
     });
   }
   d.use = ++dollUse;
-  const ks = Object.keys(DOLLS); if(ks.length>7){ const old = ks.filter(k=>DOLLS[k].ok&&k!==key&&(!S||!S.wear||k!==myKey())).sort((a,b)=>DOLLS[a].use-DOLLS[b].use)[0]; if(old) delete DOLLS[old]; }
+  const ks = Object.keys(DOLLS).filter(k=>!k[6]); if(!key[6]&&ks.length>7){ const old = ks.filter(k=>DOLLS[k].ok&&k!==key&&(!S||!S.wear||k!==myKey())).sort((a,b)=>DOLLS[a].use-DOLLS[b].use)[0]; if(old) delete DOLLS[old]; }
   return d;
 }
 // viền sáng: nét viền màu quanh người + quầng mờ phía ngoài, tính sẵn một lần cho mỗi dáng
@@ -97,7 +106,7 @@ drawDoll.put = (d,k,x,y,o)=>{
 // vòng sáng dưới chân + hạt lấp lánh bay lên khi mặc đủ bộ
 let motes = [];
 function setAura(b, riding){
-  const n=setOf(S.wear); if(!n) return; const col=SETS[n].c, lv=setLv(), rx=(riding?78:46)+Math.sin(S.t*2.4)*3;
+  const n=setOf(S.wear); if(!n||VFX[n]) return; const col=SETS[n].c, lv=setLv(), rx=(riding?78:46)+Math.sin(S.t*2.4)*3;
   cx.save(); cx.translate(b.x,b.y-2); cx.scale(1,0.27); cx.globalCompositeOperation="lighter";
   const g=cx.createRadialGradient(0,0,rx*0.35,0,0,rx*1.15); g.addColorStop(0,col+"00"); g.addColorStop(0.75,col+"77"); g.addColorStop(1,col+"00"); cx.fillStyle=g; cx.beginPath(); cx.arc(0,0,rx*1.15,0,7); cx.fill();
   if(SETS[n].r>=3||lv>=WMAX){ cx.strokeStyle=col; cx.lineWidth=4; cx.setLineDash([rx*0.5,rx*0.28]); cx.lineDashOffset=-S.t*46; cx.beginPath(); cx.arc(0,0,rx,0,7); cx.stroke(); }
@@ -107,7 +116,7 @@ function setAura(b, riding){
 // bộ đắt tiền (Sử thi trở lên) mặc đủ: dải khói sáng và sao lấp lánh xoay vòng quanh người
 // front=false vẽ nửa sau lưng (trước khi vẽ người), front=true vẽ nửa trước mặt
 function setOrbit(x, y, riding, front){
-  const n=setOf(S.wear); if(!n) return; const r=SETS[n].r; if(r<3) return;
+  const n=setOf(S.wear); if(!n) return; if(VFX[n]) return setVfx(cx,n,x,y,CHAR_H,S.t,front,riding); const r=SETS[n].r; if(r<3) return;
   const col=SETS[n].c, N=r>=5?3:r>=4?2:1, R=riding?88:58, H=riding?150:CHAR_H, T=S.t, sp=r>=5?2.6:2.1;
   cx.save(); cx.globalCompositeOperation="lighter";
   for(let s=0;s<N;s++){

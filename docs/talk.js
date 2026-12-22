@@ -12,9 +12,9 @@ const TALK = {
   xe:["Né né, shipper tới!","Đơn gấp, đơn gấp!","Kẹt xe khê thiệt!","Bíp bíp, cho qua xíu!","Đi chậm cho an toàn nha!","Nhớ đội mũ bảo hiểm nghen!"],
 };
 const TBAG = {}; let talkT = 2, says = [];                  // says: {at:()=>[x,y], txt, t}
-function trend(k){ let b=TBAG[k]; if(!b||!b.length) b=TBAG[k]=TALK[k].map(v=>[Math.random(),v]).sort((a,c)=>a[0]-c[0]).map(a=>a[1]); return b.pop(); }   // rút hết rồi mới lặp lại
+function trend(k){ if((k==="mua"||k==="camon"||k==="khach")&&tetOn()&&Math.random()<0.45) return pick(TET_SAY); let b=TBAG[k]; if(!b||!b.length) b=TBAG[k]=TALK[k].map(v=>[Math.random(),v]).sort((a,c)=>a[0]-c[0]).map(a=>a[1]); return b.pop(); }   // rút hết rồi mới lặp lại
 function sayAt(at,txt,t=2.6,id=""){ if(id&&says.some(s=>s.id===id)) return; says.push({at,txt,t,T:t,id}); }
-const staffAt = i => () => [SLOT_X[i]+(i<2?-98:98), SLOT_Y+8-CHAR_H-34], meAt = () => [player.x, player.y-(riding()?196:CHAR_H)-36-S.tw.length*21];
+const staffAt = i => () => [SLOT_X[i]+(i<2?-98:98), SLOT_Y+8-CHAR_H-34], meAt = () => [player.x, player.y-(riding()?196:CHAR_H)-36-titlesH(S.tw)];
 function staffReply(i){ if(i!=null && !visit && zone==="kp" && S.staff[S.kp][i] && Math.random()<0.45) sayAt(staffAt(i),trend("dap"),2,"s"+i); }
 function talkStep(dt){
   for(const s of says) s.t-=dt; says=says.filter(s=>s.t>0);

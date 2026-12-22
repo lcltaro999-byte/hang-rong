@@ -15,7 +15,7 @@ const SKILL2N = {khach:"Kéo thêm khách", kn:"Thêm kinh nghiệm", nhat:"Nh�
 const SK2 = {miu:"khach", vang:"kn", muop:"nhat", tho:"thue", corgi:"trom", heo:"gia"}, SK2_LV = 5;
 const PACC = [null,
   {n:"Nơ hồng", p:2e6, b:10}, {n:"Khăn quàng đỏ", p:1e7, b:20}, {n:"Nón lá mini", p:4e7, b:30},
-  {n:"Kính râm", p:1.5e8, b:45}, {n:"Áo len", p:5e8, b:60}, {n:"Vương miện vàng", p:2e9, b:80}];
+  {n:"Kính râm", p:1.5e8, b:45}, {n:"Áo len", p:5e8, b:60}, {n:"Vương miện vàng", p:2e9, b:80}, {n:"Mũ lân", p:0, b:35, lx:120}];
 const paOf = id => { const a=S.pa&&S.pa.on&&S.pa.on[id]; return a&&PACC[a]?a:0; };
 const paB = id => paOf(id) ? PACC[paOf(id)].b/100 : 0;
 const skOwner = sk => PETS.find(x=>x.sk===sk);
@@ -47,7 +47,7 @@ const petUrl = (id, pose="sit") => `hd/pt/${id}_${pose}.png`;
 function petReset(){ drops=[]; dropT=rnd(8,16); if(S.pet&&S.pets[S.pet]&&S.pets[S.pet].w) S.pet=null; pet = S.pet ? {x:player.x-70, y:player.y+4, vx:0, vy:0, face:1, ph:0, idle:0, happy:0, say:null, sayT:0, go:null} : null; }
 const dropZone = () => !visit && (zone==="kp"||zone==="market"||zone==="home"||zone==="lot");
 function petStep(dt){
-  if(dropZone()){ dropT-=dt; if(dropT<=0 && drops.length<3){ dropT=rnd(22,42); const y=zone==="lot"?rnd(785,822):rnd(WALK_Y0+45,WALK_Y1); drops.push({x:rnd(left()+170,right()-170), y, v:Math.round((1500+S.lvl*600)*rnd(0.7,1.4)/500)*500, t:0, r:rnd(0,6)}); } }
+  if(dropZone()){ dropT-=dt; if(dropT<=0 && drops.length<3){ dropT=rnd(22,42); const y=zone==="lot"?rnd(785,822):rnd(WALK_Y0+45,WALK_Y1); drops.push({x:rnd(left()+170,right()-170), y, v:Math.round((1500+S.lvl*600)*rnd(0.7,1.4)/500)*500, t:0, r:rnd(0,6)}); } tetDrops(dt); }
   for(const d of drops){ d.t+=dt; if(Math.abs(d.x-player.x)<36 && Math.abs(d.y-player.y)<24) dropTake(d,false); }
   drops=drops.filter(d=>!d.got&&d.t<60);
   if(!pet) return; const q=S.pets[S.pet]; q.f=Math.max(0,q.f-dt/45);
@@ -62,7 +62,7 @@ function petStep(dt){
   pet.run=V>14; pet.nest=nest&&d<14;
   if(d0&&d<16) dropTake(d0,true);
 }
-function dropTake(d, byPet){ if(d.got) return; d.got=1; const m=Math.round(d.v*(byPet?1+petB("nhat"):1)/500)*500; addMoney(m); sfx("coin"); coinPop(d.x,d.y-10); floatText(d.x,d.y-34,"+"+fmt(m)); if(byPet){ pet.happy=1.4; petExp(3); } }
+function dropTake(d, byPet){ if(d.got) return; d.got=1; if(d.lx) return tetTake(d,byPet); const m=Math.round(d.v*(byPet?1+petB("nhat"):1)/500)*500; addMoney(m); sfx("coin"); coinPop(d.x,d.y-10); floatText(d.x,d.y-34,"+"+fmt(m)); if(byPet){ pet.happy=1.4; petExp(3); } }
 function petExp(n){ const q=S.pets[S.pet]; if(!q||q.l>=PET_MAX) return; q.x+=n; while(q.l<PET_MAX&&q.x>=petNeed(q.l)){ q.x-=petNeed(q.l); q.l++; sfx("lvl"); toast(`${q.n} lên cấp ${q.l}!`); } if(q.l>=PET_MAX) q.x=0; }
 function petDrawWorld(){
   if(!pet) return; const P=petOf(S.pet), pose=pet.run?"run":pet.nest?"sleep":pet.idle>14&&!pet.happy?"sleep":"sit", s=0.98; shadow(pet.x,pet.y-1,pose==="sit"?27:36,6);
@@ -71,7 +71,7 @@ function petDrawWorld(){
   if(pet.happy>0) for(let i=0;i<3;i++){ const a=(S.t*0.9+i/3)%1, x=pet.x+(i-1)*17+Math.sin(a*6+i)*4, y=pet.y-76-a*28, r=5.5*(1-a*0.4); cx.globalAlpha=1-a; cx.fillStyle="#ff5f86"; cx.strokeStyle="#fff"; cx.lineWidth=1.6; cx.beginPath(); cx.moveTo(x,y+r); cx.bezierCurveTo(x-r*2,y-r*0.4,x-r*0.8,y-r*1.6,x,y-r*0.5); cx.bezierCurveTo(x+r*0.8,y-r*1.6,x+r*2,y-r*0.4,x,y+r); cx.fill(); cx.stroke(); cx.globalAlpha=1; }
   if(pet.say) bubble(pet.x, pet.y-92, pet.say);
 }
-function dropDraw(d){ const b=Math.abs(Math.sin(S.t*2.6+d.r))*5, p=Math.min(1,d.t*3); shadow(d.x,d.y,13,4); cx.save(); cx.translate(d.x,d.y-13-b-(1-p)*60); cx.globalAlpha=d.t>52?0.4+0.4*Math.sin(S.t*12):1; cx.fillStyle="#ffcf3f"; cx.strokeStyle="#8a4f0a"; cx.lineWidth=3; cx.scale(0.45+0.55*Math.abs(Math.cos(S.t*2+d.r)),1); cx.beginPath(); cx.arc(0,0,12,0,7); cx.fill(); cx.stroke(); cx.fillStyle="#fff0a8"; cx.beginPath(); cx.arc(0,0,6.5,0,7); cx.fill(); cx.restore(); }
+function dropDraw(d){ if(d.lx) return tetDropDraw(d); const b=Math.abs(Math.sin(S.t*2.6+d.r))*5, p=Math.min(1,d.t*3); shadow(d.x,d.y,13,4); cx.save(); cx.translate(d.x,d.y-13-b-(1-p)*60); cx.globalAlpha=d.t>52?0.4+0.4*Math.sin(S.t*12):1; cx.fillStyle="#ffcf3f"; cx.strokeStyle="#8a4f0a"; cx.lineWidth=3; cx.scale(0.45+0.55*Math.abs(Math.cos(S.t*2+d.r)),1); cx.beginPath(); cx.arc(0,0,12,0,7); cx.fill(); cx.stroke(); cx.fillStyle="#fff0a8"; cx.beginPath(); cx.arc(0,0,6.5,0,7); cx.fill(); cx.restore(); }
 function petItems(items){ for(const d of drops) items.push({y:d.y,f:()=>dropDraw(d)}); if(pet) items.push({y:pet.nest?pet.y+40:pet.y,f:petDrawWorld}); }
 const petHit = p => pet && Math.abs(p.x-pet.x)<36 && p.y>pet.y-78 && p.y<pet.y+6;
 
@@ -91,7 +91,7 @@ function petModal(){
       <div class="pex"><div class="pxb"><b>Cùng đánh trùm</b><small>${on1&&!q.w?`Đang đi theo: sát thương +${(petAtk()*100).toFixed(1).replace(".",",")}%`:"Dắt bé đi theo để bé phụ đánh trùm"}</small></div></div>
       <div class="pex"><div class="pxb"><b>Kỹ năng thứ hai</b><small>${SKILL2N[SK2[psel]]}: ${q.l>=SK2_LV?`+${String(+(skOwner(SK2[psel]).v(q.l)*0.5*(1+paB(psel))).toFixed(1)).replace(".",",")}%`:`mở ở cấp ${SK2_LV}`}</small></div></div>
       <div class="sect">Đồ cho thú <small>(mặc vào tăng sức các kỹ năng)</small></div><div class="paccs">${PACC.map((x,i)=>{ if(!x) return ""; const own=S.pa.own.includes(i), wr=Object.keys(S.pa.on).find(k=>S.pa.on[k]===i), me=paOf(psel)===i;
-        return `<div class="pa ${me?"on":""} ${own?"":"no"}" data-pa="${i}" title="${x.n}"><img src="hd/pa/${i}.png"><b>${x.n}</b><small>+${x.b}%</small><em>${me?"Đang mặc":own?(wr?"Bé "+esc(S.pets[wr]?S.pets[wr].n:"")+" đang mặc":"Mặc vào"):fmt(x.p)}</em></div>`; }).join("")}</div>`
+        return `<div class="pa ${me?"on":""} ${own?"":"no"}" data-pa="${i}" title="${x.n}"><img src="hd/pa/${i}.png"><div><b>${x.n}</b><small>+${x.b}%</small><em>${me?"Đang mặc":own?(wr?"Bé "+esc(S.pets[wr]?S.pets[wr].n:"")+" đang mặc":"Mặc vào"):x.lx?"Chợ Tết":fmt(x.p)}</em></div></div>`; }).join("")}</div>`
       :`<p>${fmt(P.p)} là rước được bé về. Bé sẽ đi theo bạn khắp phố, thấy tiền rơi là chạy tới nhặt.</p><div class="pacts"><div class="btn green big" id="pbuy" ${S.money<P.p?"disabled":""}>Rước về (${fmt(P.p)})</div></div>`}</div></div></div><div class="note">Chỉ một bé đi theo mỗi lúc. Mua Ổ thú cưng bày trong nhà thì bé có chỗ ngủ.</div>`,{cls:"w900"});
   on("[data-p]",b=>{ psel=b.dataset.p; sfx("pop"); petModal(); });
   on("#pbuy",()=>{ S.money-=P.p; S.pets[psel]={l:1,x:0,f:80,n:P.n}; S.pet=psel; petReset(); if(pet) pet.happy=3; sfx("lvl"); save(); petModal(); burst($("box"),26,"","65%","40%"); toast(`${P.n} đã về với bạn!`); });
@@ -101,7 +101,7 @@ function petModal(){
   on("#pwk",()=>{ walkGo(psel); petModal(); updateBadges(); });
   on("#pwt",()=>{ const r=walkTake(psel); if(!r) return; petModal(); updateBadges(); burst($("box"),22,"","65%","40%"); toast(`+${fmt(r.m)}, +${r.da} đá mài, +${r.bn} bụi ngọc${r.ch?", +1 "+CHEST[r.ch].n:""}`); });
   on("[data-pa]",b=>{ const i=+b.dataset.pa, x=PACC[i]; if(!q) return toast("Rước bé về trước đã nhé!");
-    if(!S.pa.own.includes(i)){ if(S.money<x.p) return toast(`Còn thiếu ${fmt(x.p-S.money)}`); S.money-=x.p; S.pa.own.push(i); sfx("buy"); toast(`Đã mua ${x.n}`); }
+    if(!S.pa.own.includes(i)){ if(x.lx) return toast("Đổi bằng lì xì ở Chợ Tết 2027"); if(S.money<x.p) return toast(`Còn thiếu ${fmt(x.p-S.money)}`); S.money-=x.p; S.pa.own.push(i); sfx("buy"); toast(`Đã mua ${x.n}`); }
     if(paOf(psel)===i) delete S.pa.on[psel]; else { for(const k in S.pa.on) if(S.pa.on[k]===i) delete S.pa.on[k]; S.pa.on[psel]=i; sfx("up"); }
     save(); petModal(); hudUpdate(); });
   on("#pnb",()=>{ const v=$("pn").value.replace(/[<>&"]/g,"").trim(); if(v){ q.n=v; sfx("pop"); save(); petModal(); toast(`Từ nay bé tên là ${v}`); } });

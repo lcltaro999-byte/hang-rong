@@ -95,7 +95,7 @@ const CRY = [["Bánh mì nóng giòn đây!","Bánh mì đặc ruột thơm bơ!
   ["Gỏi cuốn tôm tươi nè!","Bánh tráng trộn cay cay!"],["Cơm tấm sườn nướng đây!","Bún bò cay thơm lừng!"],["Sầu riêng chín cây đây!","Dâu tây, nho tươi nè!"],["Ba lô, giày xịn giá mềm!","Đồng hồ, tai nghe đây!"]];
 const SKILL = {
   moi:{n:"Mời khách", i:"<img class=ic src=hd/e/moi.svg>", d:"Kéo thêm khách tới quầy"},
-  le:{n:"Lanh lẹ", i:"<img class=ic src=hd/e/bolt.svg>", d:"Bán nhanh hơn khi bạn đi vắng"},
+  le:{n:"Lanh lẹ", i:"<img class=ic src=hd/e/bolt.svg>", d:"Bán nhanh hơn khi bạn ở khu khác"},
   tay:{n:"Mát tay", i:"<img class=ic src=hd/e/tay.svg>", d:"Bán được giá cao hơn 8%"},
   can:{n:"Cẩn thận", i:"<img class=ic src=hd/e/can.svg>", d:"Không bao giờ để khách quỵt"},
 };
@@ -105,7 +105,8 @@ function rollStaff(st, R=Math.random){ st.s={}; for(const k in SS) st.s[k]=3+Mat
 function trainStaff(st){ for(const k in SS) st.s[k]+=SS[k][2]===st.sk?3:2; }
 // đồng phục: hình hd/w{người}u{bộ}_1 (đứng), _5 (rao); HAVE.uni = người đã có hình
 const UNI = [{n:"Đồ của mình",c:"#e0c79a"},{n:"Đồng phục quầy",p:300000,lv:3,b:3,c:"#4aa3ea"},{n:"Áo gấm Tết",p:1800000,lv:10,b:7,c:"#ff5148"},{n:"Quản lý sang trọng",p:8000000,lv:20,b:12,c:"#ffc933"},
-  {n:"Ông già Noel",b:12,c:"#e8343a",ev:"noel",how:"Quà sự kiện Giáng sinh trên phố (tháng 12)"},{n:"Áo dài khăn đóng",b:15,c:"#2f6fd6",a:"staff",how:"Đạt thành tựu Ông chủ 3 sao"}];
+  {n:"Ông già Noel",b:12,c:"#e8343a",ev:"noel",how:"Quà sự kiện Giáng sinh trên phố (tháng 12)"},{n:"Áo dài khăn đóng",b:15,c:"#2f6fd6",a:"staff",how:"Đạt thành tựu Ông chủ 3 sao"},
+  {n:"Áo dài Tết 2027",b:10,c:"#ff3b30",ev:"tet",how:"Đổi bằng lì xì ở Chợ Tết 2027"}];
 const uniOpen = n => { const u=UNI[n]; return !!(S.uniU&&S.uniU[n]) || !!(u.a && (S.ach[u.a]||0)>=3); };   // đồ chỉ mở bằng thành tựu / sự kiện: mặc được cho mọi nhân viên
 const stC = st => st.o&&(HAVE.uni[st.o]||[]).includes(st.c) ? st.c+"u"+st.o : st.c;
 const sts = (st,k) => st.s[k]+(st.o?UNI[st.o].b:0);
@@ -139,7 +140,7 @@ function loadImgs(cb){
   for(const u in HAVE.uni) for(const c of HAVE.uni[u]) for(const k of [1,5]) list[`w${c}u${u}_${k}`]=`w${c}u${u}_${k}.png`;
   for(let i=9;i<=12;i++){ list["c"+i]=`c${i}.png`; list[`w${i}_1`]=`w${i}_1.png`; list[`w${i}_5`]=`w${i}_5.png`; }
   for(let i=1;i<=8;i++){ list["c"+i]=`c${i}.png`; list["s"+i]=`s${i}.png`; for(let k=1;k<=4;k++) list[`w${i}_${k}`]=`w${i}_${k}.png`; for(let k=0;k<4;k++) list[`r${i}_${k}`]=`r${i}_${k}.png`; }
-  for(let i=0;i<4;i++) list["p"+i]=`p${i}.png`; for(let i=1;i<=6;i++) list["hm"+i]=`hm${i}.png`; for(let i=1;i<=HAVE.stalls;i++) for(const b of [2,3]) list[`s${i}_${b}`]=`s${i}_${b}.png`; for(const d of DECO) list["d_"+d.id]=`d/${d.id}.png`; for(const k of ["cua","thamcua"]) list["d_"+k]=`d/${k}.png`; for(const d of SKIN) list["tx_"+d.id]=`tx/${d.id}.jpg`; for(const p of PETS) for(const k of ["sit","walk","sleep"]) list[`pt_${p.id}_${k}`]=`pt/${p.id}_${k}.png`;
+  for(let i=0;i<4;i++) list["p"+i]=`p${i}.png`; for(let i=1;i<=6;i++) list["hm"+i]=`hm${i}.png`; for(let i=1;i<=STALLS.length;i++) for(const b of [2,3]) list[`s${i}_${b}`]=`s${i}_${b}.png`; for(const d of DECO) list["d_"+d.id]=`d/${d.id}.png`; for(const k of ["cua","thamcua"]) list["d_"+k]=`d/${k}.png`; for(const d of SKIN) list["tx_"+d.id]=`tx/${d.id}.jpg`; for(const p of PETS) for(const k of ["sit","walk","sleep"]) list[`pt_${p.id}_${k}`]=`pt/${p.id}_${k}.png`;
   for(let k=1;k<=4;k++) list[`x1_${k}`]=`x1_${k}.png`;
   for(let i=1;i<=HAVE.goods;i++) list["i"+i]=`i${i}.png`;
   for(let i=1;i<=4;i++) list["ho"+i]=`ho${i}.png`;
@@ -169,13 +170,13 @@ function ting(f, t0, vol=0.16, dur=0.9, c=SND.ctx){
   [[1,1,1],[2.01,0.42,0.6],[2.98,0.22,0.38],[5.2,0.1,0.16]].forEach(([m,a,d])=>{ const o=c.createOscillator(), g=c.createGain(); o.type="sine"; o.frequency.value=f*m;
     g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vol*a,t0+0.004); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur*d); o.connect(g); g.connect(r.dry); g.connect(r.wet); o.start(t0); o.stop(t0+dur*d+0.02); });
 }
-const SFXV = {coin:0.5,buy:0.6,pop:0.55,open:0.45,up:0.7,lvl:0.65,build:0.75,cash:0.6}, SFXB = {}, sfxLast = {}; let sfxAt = 0;   // tiếng tạo bằng ElevenLabs, chưa tải xong thì dùng tiếng tự tạo
+const SFXV = {levelup:0.8,coin:0.5,buy:0.6,pop:0.55,open:0.45,up:0.7,lvl:0.65,build:0.75,cash:0.6}, SFXB = {}, sfxLast = {}; let sfxAt = 0;   // tiếng tạo bằng ElevenLabs, chưa tải xong thì dùng tiếng tự tạo
 function loadSfx(){ for(const k in SFXV) fetch(`audio/${k}.mp3`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>SFXB[k]=a).catch(()=>{}); }
 function sfxBuf(k){ const b=SFXB[k]; if(!b) return null; if(b instanceof ArrayBuffer){ SFXB[k]=0; SND.ctx.decodeAudioData(b).then(d=>SFXB[k]=d,()=>delete SFXB[k]); return null; } return b; }
 function sfxPlay(k){ const c=SND.ctx; if(!c||!SND.on) return false; const B=sfxBuf(k), t=c.currentTime; if(!B) return false; if(t-(sfxLast[k]??-1)<0.06) return true; sfxLast[k]=t;
   const s=c.createBufferSource(), g=c.createGain(); s.buffer=B; s.playbackRate.value=k==="coin"||k==="pop"?0.96+Math.random()*0.08:1; g.gain.value=SFXV[k]; s.connect(g); g.connect(c.destination); s.start(); return true; }
 function sfx(k){
-  sfxAt = performance.now(); if(sfxPlay(k)) return; k = {cash:"coin",up:"lvl",build:"lvl",open:"pop"}[k]||k;
+  sfxAt = performance.now(); if(sfxPlay(k)) return; k = {levelup:"lvl",cash:"coin",up:"lvl",build:"lvl",open:"pop"}[k]||k;
   const c=SND.ctx; if(!c||!SND.on) return; const t=c.currentTime;
   if(k==="coin"){ ting(1568,t,0.13,0.7); ting(2093,t+0.09,0.16,1.1); }                       // bán, nhận tiền: ting ting đi lên
   else if(k==="pop"){ tone(520,t,0.07,"triangle",0.12); }
@@ -209,7 +210,9 @@ function cfgApply(){ SND.on=CFG.sfx; BGM.volume=CFG.mv; if(CFG.mus) bgmPlay(); e
 
 // ================= TRẠNG THÁI =================
 let S = null;
-const SAVE = (t=>t==null?"hangrong_save_v2":/^[a-z]+$/.test(t)?"hangrong_test_"+t:"hangrong_test")(new URLSearchParams(location.search).get("test"));
+// bản trải nghiệm mở hết mọi thứ: lưu riêng, không đăng nhập, không lên bảng xếp hạng
+const TRIAL = !!window.HR_TRIAL;                                   // chỉ app riêng của chủ game có cờ này (app/trial, build-apk.mjs --thu); bản chính luôn là false
+const SAVE = TRIAL ? "hangrong_trai_nghiem"+(/[?&]test=/.test(location.search)?"_z":"") : (t=>t==null?"hangrong_save_v2":/^[a-z]+$/.test(t)?"hangrong_test_"+t:"hangrong_test")(new URLSearchParams(location.search).get("test"));
 function newState(name, sex){
   const stalls = {}; for(let k=1;k<=KPN;k++) stalls[k]=[null,null,null,null];
   stalls[1][0] = {t:4};
@@ -234,17 +237,17 @@ function migrate(s){
   s.ach = s.ach || {}; s.earned = s.earned || 0; s.thug = s.thug || 0; s.help = s.help || {day:"", n:0};
   for(const k in s.staff) s.staff[k].forEach(x=>{ if(x && STAFF_N[x.c] && !STAFF_N[x.c].includes(x.n)){ const u=Object.values(s.staff).flat().filter(Boolean).map(y=>y.n); x.n = STAFF_N[x.c].find(n=>!u.includes(n)) || STAFF_N[x.c][0]; } });   // đổi tên cho đúng nam nữ
   for(const k in s.stalls) s.stalls[k].forEach(x=>{ if(x && !x.lv) x.lv=1; });
-  lifeMigrate(s); s.est = s.est || {}; farmMig(s); s.uniU = s.uniU || {}; s.hd = s.hd || {bg:"bgst", own:{}, put:{}}; rkMig(s); cfMig(s); wpMig(s); crMig(s);
+  lifeMigrate(s); s.est = s.est || {}; farmMig(s); s.uniU = s.uniU || {}; s.hd = s.hd || {bg:"bgst", own:{}, put:{}}; rkMig(s); cfMig(s); wpMig(s); crMig(s); tetMig(s);
   return s;
 }
 function save(){ if(!S) return; S.last=Date.now(); try{localStorage.setItem(SAVE, JSON.stringify(S));}catch(e){} }
-function load(){ try{ const s=localStorage.getItem(SAVE); return s?JSON.parse(s):null; }catch(e){ return null; } }
+function load(){ try{ const s=localStorage.getItem(SAVE); return s?JSON.parse(s):TRIAL?fullState():null; }catch(e){ return null; } }
 
 const eqB = k => wearB(k);
 const stat = k => S.st[k] + eqB(k);
 const houseCap = () => HOUSE.slice(0,S.house.lvl).reduce((a,h)=>a+h.cap,0)+estCap();
 const houseInc = () => Math.round((HOUSE.slice(0,S.house.lvl).reduce((a,h)=>a+h.inc,0)*hstMul()+estInc())*(1+roomB()+petB("thue")));
-const cap = () => vst().cap + stat("khoe")*2 + houseCap() + wearCap();
+const cap = () => vst().cap + stat("khoe")*2 + houseCap() + wearCap() + (typeof farmCap==="function"?farmCap():0);
 const soft = (x,max,half) => max*x/(x+half);                 // càng nhiều điểm càng tăng chậm, không bao giờ vượt max
 const khonBonus = () => 1 + soft(stat("khon"), 0.9, 45);
 const depBonus = () => soft(stat("dep"), 0.35, 35);
@@ -286,7 +289,7 @@ function ensureQuests(){
   const idx = [0,1,2,3,4,5].sort(()=>Math.random()-0.5).slice(0,4);
   S.q = {day:dayKey(), list: idx.map(i=>{ const q=QT[i]; return {k:q.k, n:q.n(S.lvl), p:0, claimed:false, rm:q.rm(S.lvl), rx:q.rx(S.lvl)}; })};
 }
-function qAdd(kind, amt=1){ ensureQuests(); S.q.list.forEach(q=>{ if(q.k===kind && q.p<q.n){ q.p=Math.min(q.n,q.p+amt); if(q.p>=q.n) toast("Hoàn thành nhiệm vụ! Vào Nhiệm vụ để nhận thưởng"); } }); updateBadges(); }
+function qAdd(kind, amt=1){ tetQ(kind,amt); ensureQuests(); S.q.list.forEach(q=>{ if(q.k===kind && q.p<q.n){ q.p=Math.min(q.n,q.p+amt); if(q.p>=q.n) toast("Hoàn thành nhiệm vụ! Vào Nhiệm vụ để nhận thưởng"); } }); updateBadges(); }
 function qDoneCount(){ ensureQuests(); return S.q.list.filter(q=>q.p>=q.n && !q.claimed).length; }
 
 // ================= SCENE =================
@@ -298,20 +301,20 @@ const pick = a => a[Math.floor(Math.random()*a.length)];
 function mkBody(x,y){ return {x, y, vx:0, vy:0, face:1, phase:0, sq:0, sqv:0, moving:false, tilt:0}; }
 function resetPlayer(){ player = mkBody(W/2, 752); player.tx=W/2; player.ty=752; dust=[]; sparks=[]; vehicles=[]; }
 function friendTitle(f){ return [f.lv>=20?"lang":f.lv>=12?"tran":f.lv>=6?"rao":"moi"]; }
-function setZone(z){ says=[]; if(zone==="cafe") cfPeople=[]; if(zone==="room") roomLeave(); if(zone==="lot") lotLeave(); if(zone==="farm") farmOut(); zone=z; npcs=[]; floats=[]; resetPlayer(); if(z==="home"){ player.x=player.tx=W/2+homeSp()/2; player.y=player.ty=786; } else if(z!=="lot"&&z!=="farm"&&z!=="cafe"){ for(let i=0;i<3;i++) spawnNpc(true); } rideReset(); petReset(); if(z==="farm") farmIn(); if(z==="cafe") cfIn(); hudUpdate(); }
+function setZone(z){ says=[]; if(zone==="cafe"){ cfPeople=[]; cnStop(); } if(zone==="room") roomLeave(); if(zone==="lot") lotLeave(); if(zone==="farm") farmOut(); zone=z; npcs=[]; floats=[]; resetPlayer(); if(z==="home"){ player.x=player.tx=W/2+homeSp()/2; player.y=player.ty=786; } else if(z!=="lot"&&z!=="farm"&&z!=="cafe"){ for(let i=0;i<3;i++) spawnNpc(true); } rideReset(); petReset(); if(z==="farm") farmIn(); if(z==="cafe") cfIn(); hudUpdate(); }
 let zone = "kp";   // kp = khu phố bán hàng, home = khu nhà, market = khu chợ đầu mối
-function curSlots(){ return zone==="farm"||zone==="cafe" ? [null,null,null,null] : visit ? visit.stalls : (zone==="kp" ? S.stalls[S.kp] : [null,null,null,null]); }
+function curSlots(){ return zone==="farm"||zone==="cafe"||visit&&zone==="room" ? [null,null,null,null] : visit ? visit.stalls : (zone==="kp" ? S.stalls[S.kp] : [null,null,null,null]); }
 function curKp(){ return visit ? visit.kp : S.kp; }
 
 function toast(msg, ms=2600){ const t=document.getElementById("toast"); t.textContent=msg; t.style.display="block"; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display="none", ms); }
 function addLog(txt, extra){ S.log.unshift({t:txt, x:extra==null?null:extra, ts:Date.now()}); if(S.log.length>40) S.log.pop(); }
 function floatText(x,y,txt,col="#ffe35a"){ floats.push({x,y,txt,col,t:0}); }
-function gainXp(n){ S.xp+=Math.round(n*(1+petB("kn")+cfB("kn"))); while(S.xp>=need()){ S.xp-=need(); S.lvl++; S.free+=3; sfx("lvl"); toast(`Lên cấp ${S.lvl}! +3 điểm tiềm năng`); } }
+function gainXp(n){ S.xp+=Math.round(n*(1+petB("kn")+cfB("kn"))); let up=0; while(S.xp>=need()){ S.xp-=need(); S.lvl++; S.free+=3; up+=3; } if(up){ levelUp(S.lvl, up); toast(`Lên cấp ${S.lvl}! +${up} điểm tiềm năng`); } }
 
 function makeFriend(f, i){
   const kp = 1 + (f.lv>>1) % 10;
   const rs = (i*7+3);
-  const stalls = [0,1,2,3].map(j => ((rs+j*5)%5<4) ? {t:(rs+j*3)%STALLS.length, b:f.lv>=14?3:f.lv>=7?2:1} : null);
+  const stalls = [0,1,2,3].map(j => ((rs+j*3)%5<4) ? {t:(rs+j*3)%STALLS.length, b:f.lv>=14?3:f.lv>=7?2:1} : null);
   return { id:i, name:f.n, ch:f.c+1, lv:f.lv, kp:Math.min(kp,10), stalls, money:50000+f.lv*40000 };
 }
 let friends = [];
@@ -340,7 +343,7 @@ function doSale(n){
   if(!gs.length){ n.say="Hết hàng rồi!"; n.sayT=2; floatText(fx, SLOT_Y-200, "Hết hàng!", "#ff8a8a"); return; }
   const g = pick(gs); let quyt = Math.max(0.02, 0.13 - stat("khon")*0.003); if(st) quyt *= st.sk==="can"?0:0.5*(1-Math.min(1,sts(st,"ky")*0.03));
   const many = Math.min(S.inv[g], Math.random()<(st?st.lv*0.09:0)+stallSt(s.t,s.lv||1,s.b||1)[2]/100 ? 2 : 1);          // nhân viên giỏi mời khách mua thêm
-  const fr = Math.min(many, S.fresh&&S.fresh[g]||0), price = sellPrice(g,k,s,st)*(1+(FRESH-1)*fr/many); if(fr) S.fresh[g]-=fr;
+  const fr = Math.min(many, S.fresh&&S.fresh[g]||0), price = sellPrice(g,k,s,st)*(1+(freshK()-1)*fr/many); if(fr) S.fresh[g]-=fr;
   S.inv[g]-=many; if(S.inv[g]<=0) delete S.inv[g];
   if(Math.random()<quyt){
     n.say="Hehe, quỵt nè!"; n.sayT=2.5; n.run=2.2; sfx("bad");
@@ -360,7 +363,7 @@ const staffWait = st => (20-2*st.lv)*(st.sk==="le"?0.75:1)*(1-Math.min(0.4,sts(s
 function staffSell(k, i){
   const s = S.stalls[k][i], st = S.staff[k][i]; if(!s||!st) return 0;
   const gs = stallStockGoods(s); if(!gs.length) return 0;
-  const g = pick(gs), fr = S.fresh&&S.fresh[g]>0, got = Math.round(sellPrice(g,k,s,st)*(fr?FRESH:1)*(1-STAFF_FEE)); if(fr) S.fresh[g]--;
+  const g = pick(gs), fr = S.fresh&&S.fresh[g]>0, got = Math.round(sellPrice(g,k,s,st)*(fr?freshK():1)*(1-STAFF_FEE)); if(fr) S.fresh[g]--;
   S.inv[g]--; if(S.inv[g]<=0) delete S.inv[g];
   addMoney(got); earnAdd(got); S.sold++; st.e=(st.e||0)+got; S.dem[g]=Math.max(0.55,S.dem[g]-0.03);
   return got;
@@ -403,7 +406,7 @@ function update(dt){
   const arrive = Math.min(1, d/70), want = d>3 ? sp*arrive : 0;
   stepBody(player, dt, d>3?dx/d*want:0, d>3?dy/d*want:0, sp); rideStep(dt); petStep(dt); lotStep(dt); farmTick(dt); rankTick(dt); cafeTick(dt);
   spawnT -= dt;
-  if(spawnT<=0 && zone!=="farm" && zone!=="cafe" && (visit||(zone!=="home"&&zone!=="room"&&zone!=="lot"))){ spawnNpc(); spawnT = Math.max(1.2, rnd(2.6,3.8) - (visit?0:S.kp*0.1))*(rush>0?0.55:1); }
+  if(spawnT<=0 && zone!=="farm" && zone!=="cafe" && (visit&&zone!=="room"||(zone!=="home"&&zone!=="room"&&zone!=="lot"))){ spawnNpc(); spawnT = Math.max(1.2, rnd(2.6,3.8) - (visit?0:S.kp*0.1))*(rush>0?0.55:1); }
   for(const n of npcs){
     n.t += dt;
     if(n.sayT>0) n.sayT-=dt; else n.say=null;
@@ -423,7 +426,7 @@ function update(dt){
   if(!visit && !riding() && !hop){ if(Math.random()<(player.moving?dt*28:dt*7)) emitSparks(player,1); }
   for(const f of floats){ f.t+=dt; f.y-=30*dt; } floats = floats.filter(f=>f.t<1.6);
   vehT -= dt;
-  if(vehT<=0 && zone!=="farm" && zone!=="cafe" && (visit||zone==="kp")){ vehT = rnd(7,14); const bus = Math.random()<0.18, r = Math.random()<0.5, spr = pick([1,2,3,4,5,6,7,8].filter(i=>IMG[`r${i}_0`].naturalWidth));
+  if(vehT<=0 && zone!=="farm" && zone!=="cafe" && (visit&&zone!=="room"||zone==="kp")){ vehT = rnd(7,14); const bus = Math.random()<0.18, r = Math.random()<0.5, spr = pick([1,2,3,4,5,6,7,8].filter(i=>IMG[`r${i}_0`].naturalWidth));
     vehicles.push({k: bus?4:pick([0,1,2,3]), x: r?left()-220:right()+220, v:(r?1:-1)*rnd(95,150), y: ROAD_Y, r:spr, s:Math.random()*6}); }
   for(const v of vehicles) v.x += v.v*dt;
   vehicles = vehicles.filter(v=>v.x>left()-300 && v.x<right()+300);
@@ -527,19 +530,20 @@ function drawRider(ch, k, x, y, h, flip, t, sp){
 const RIDE_H = [172,166,172,182];      // Wave, mô tô, tay ga, ba gác
 function draw(){
   const home = zone==="home"&&!visit, market = zone==="market"&&!visit;
-  const room = zone==="room"&&!visit;
+  const room = zone==="room"&&(!visit||visit.dk);
   const lot = zone==="lot"&&!visit, farm = zone==="farm", cafe = zone==="cafe"&&!visit;
   if(room) roomBg(); else if(lot) lotBg(); else if(farm) drawBg(farmBgKey()); else if(cafe) drawBg("bgcafe"); else drawBg(home?(HAVE.est?hbgKey():"bghome"):market?"bgm":"bg"+curKp());
+  tetSky(); lvAura(0.016);
   const items = [], sl = curSlots();
   sl.forEach((s,i)=>{ if(s){ items.push({y:SLOT_Y, f:()=>drawStall(s,i)}); const st=!visit&&zone==="kp"&&S.staff[S.kp][i]; if(st) items.push({y:SLOT_Y+1, f:()=>drawStaff(st,i)}); } });
-  if(home) items.push({y:SLOT_Y-20, f:drawHomeZone});
+  if(home) items.push({y:SLOT_Y-20, f:drawHomeZone}); tetStreet(items);
   if(market){ MARKET_CATS.forEach((c,i)=>items.push({y:SLOT_Y, f:()=>drawVendor(c,i)})); items.push({y:STATUE.y, f:drawStatue}); }
   if(cafe) cafeItems(items);
   if(room) roomItems(items); if(lot) lotItems(items); if(farm) farmItems(items); if(!visit) petItems(items);
   if(park&&!visit&&(zone!=="farm"&&zone!=="cafe"||hop||goRide)) items.push({y:park.y-0.5, f:drawParked});
   for(const n of npcs) items.push({y:n.y, f:()=>{ drawBody(n,n.spr,n.t); }});
   if(!visit) items.push({y:player.y, f:()=>drawPlayer()});
-  else { const fb = visit.body || (visit.body = mkBody(576,752)), vx = farm?205:576, vy = farm?720:752; fb.x=vx; fb.y=vy; items.push({y:vy, f:()=>{ drawBody(fb, visit.ch, S.t); bubble(vx, vy-CHAR_H-10, visit.name+" (Lv "+visit.lv+")"); drawTitles(vx, vy-CHAR_H-46, friendTitle(visit), "m"); }}); }
+  else { const fb = visit.body || (visit.body = mkBody(576,752)), vx = farm?205:room?290:576, vy = farm?720:room?800:752; fb.x=vx; fb.y=vy; items.push({y:vy, f:()=>{ drawFriend(fb, visit); bubble(vx, vy-CHAR_H-10, visit.name+" (Lv "+visit.lv+")"); drawTitles(vx, vy-CHAR_H-46, friendTitle(visit), "m"); }}); }
   items.sort((a,b)=>a.y-b.y).forEach(o=>o.f()); if(room) roomNight(); if(farm) farmOver(); if(cafe) cafeOver();
   drawDust(0.016); drawSparks(0.016); drawMotes(0.016); drawCoins(0.016);
   for(const [x,y,t,p] of cries){ cx.save(); cx.translate(Math.max(left()+150,Math.min(right()-150,x)),y); cx.scale(0.6+0.4*p,0.6+0.4*p); cx.globalAlpha=p; bubble(0,0,t); cx.restore(); } cries=[];

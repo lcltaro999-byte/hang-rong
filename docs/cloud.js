@@ -68,6 +68,7 @@ async function clGoogle(){
   }catch(e){ const k=String(e&&e.code||""); return {ok:false,error:/closed|cancel/.test(k)?"Bạn đã đóng cửa sổ Google.":/blocked/.test(k)?"Trình duyệt chặn cửa sổ Google. Cho phép cửa sổ bật lên rồi bấm lại nhé.":"Không mở được Google ở trình duyệt này, hãy dùng tên tài khoản và mật khẩu."}; }
 }
 function accModal(){
+  if(TRIAL) return toast("Bản trải nghiệm không cần đăng nhập. Vào Cài đặt, bấm Về bản chính để đăng nhập");
   acctBtn();
   if(acct){
     openModal("Tài khoản","ui3",`<div class="accin"><div class="accav">${esc((acct.name[0]||"?").toUpperCase())}</div><div class="fx"><h3>${esc(acct.name)}</h3><small>Tên đăng nhập: ${esc(acct.username)}</small><small>${acct.last?"Đồng bộ lần cuối "+when(acct.last):"Chưa đồng bộ"}</small></div></div>

@@ -19,6 +19,9 @@ const DECO = [
   {id:"bantd",n:"Bàn trang điểm",w:124,h:170,k:"san",c:10,p:1500000,rm:"ngu"}, {id:"tudg",n:"Tủ đầu giường",w:72,h:118,k:"san",c:6,p:450000,rm:"ngu"}, {id:"giuongtang",n:"Giường tầng",w:209,h:235,k:"san",c:16,p:3000000,rm:"ngu"}, {id:"ghegau",n:"Ghế gấu bông",w:128,h:140,k:"san",c:12,p:1800000,rm:"ngu"},
   {id:"bep",n:"Tủ bếp ga",w:160,h:135,k:"san",c:12,p:2400000,rm:"bep"}, {id:"banan",n:"Bàn ăn",w:147,h:135,k:"san",c:9,p:1200000,rm:"bep"}, {id:"kechen",n:"Tủ chén",w:123,h:215,k:"san",c:10,p:1600000,rm:"bep"}, {id:"noicom",n:"Nồi cơm điện",w:57,h:58,k:"nho",c:4,p:300000,rm:"bep"},
   {id:"denday",n:"Dây đèn màu",w:260,h:89,k:"tuong",c:6,ev:1,h1:1}, {id:"denlong",n:"Đèn lồng đỏ",w:89,h:150,k:"tuong",c:8,ev:1}, {id:"mai",n:"Cây mai vàng",w:159,h:225,k:"san",c:20,a:"streak3",ev:1,h1:3}, {id:"dao",n:"Cây đào",w:163,h:222,k:"san",c:20,ev:1,h1:3}, {id:"noel",n:"Cây thông Noel",w:140,h:225,k:"san",c:20,ev:1},
+  {id:"mamqua",n:"Mâm ngũ quả",w:120,h:112,k:"nho",c:12,ev:1,lx:1}, {id:"banhchung",n:"Bánh chưng bánh tét",w:124,h:90,k:"nho",c:10,ev:1,lx:1}, {id:"hopmut",n:"Hộp mứt Tết",w:106,h:80,k:"nho",c:10,ev:1,lx:1},
+  {id:"binhmai",n:"Bình mai vàng",w:100,h:116,k:"nho",c:12,ev:1,lx:1}, {id:"de",n:"Tượng dê Đinh Mùi",w:96,h:107,k:"nho",c:14,ev:1,lx:1}, {id:"devang",n:"Tượng dê vàng",w:110,h:154,k:"san",c:30,ev:1,lx:1},
+  {id:"caudoi",n:"Câu đối đỏ",w:124,h:134,k:"tuong",c:10,ev:1,lx:1}, {id:"phao",n:"Dây pháo đỏ",w:44,h:146,k:"tuong",c:8,ev:1,lx:1}, {id:"dayphao",n:"Dây đèn lồng pháo",w:200,h:145,k:"tuong",c:12,ev:1,lx:1},
 ];
 const SKIN = [
   {id:"w0",n:"Tường vôi kem",p:0,a1:"#fbeccb",a2:"#f1d8a4"}, {id:"w1",n:"Tường sọc xanh",p:200000,a1:"#d4ecf7",a2:"#b4d9ec"}, {id:"w2",n:"Tường hoa hồng",p:350000,a1:"#ffe3ea",a2:"#fbc7d5"}, {id:"w3",n:"Tường ốp gỗ",p:600000,a1:"#d9a468",a2:"#b97b40"}, {id:"w4",n:"Tường gạch đỏ",p:450000,a1:"#d98a66",a2:"#c06c49"}, {id:"w5",n:"Tường đêm sao",h1:3,a1:"#3d4a8c",a2:"#252a5c"},
@@ -45,7 +48,7 @@ function roomMigrate(){
   if(S.deco){ if(S.deco.v!==2){ S.deco.v=2; S.deco.put.forEach(itemFix); } return; } S.deco={own:{w0:1,f0:1}, put:[], w:"w0", f:"f0", sl:0, v:2};
   for(const d of DECO) if(d.a){ const k=d.a.slice(0,-1), n=+d.a.slice(-1); if((S.ach[k]||0)>=n){ S.deco.own[d.id]=1; S.deco.nw=1; } }       // thành tựu đã nhận từ trước
 }
-function fromText(d){ const o=[]; if(d.a) o.push(`Thành tựu ${ACH.find(x=>x.k===d.a.slice(0,-1)).n} ${d.a.slice(-1)} sao`); if(d.h1) o.push("Mở "+CHEST[d.h1].n); if(d.ev) o.push("Sự kiện trên phố"); return o.join(", "); }
+function fromText(d){ const o=[]; if(d.a) o.push(`Thành tựu ${ACH.find(x=>x.k===d.a.slice(0,-1)).n} ${d.a.slice(-1)} sao`); if(d.h1) o.push("Mở "+CHEST[d.h1].n); if(d.lx) o.push("Chợ Tết 2027"); else if(d.ev) o.push("Sự kiện trên phố"); return o.join(", "); }
 function giveDeco(id, quiet){ const d=anyOf(id); S.deco.own[id]=(S.deco.own[id]||0)+1; S.deco.nw=1; addLog(`Nhận đồ trang trí <b>${d.n}</b>`); if(!quiet) toast(`Nhận được ${d.n}, vào nhà để bày nhé!`); }
 const achDeco = (k,n) => DECO.find(d=>d.a===k+n);
 // mở hòm: thêm cơ hội ra đồ trang trí
@@ -80,11 +83,12 @@ function floorPaint(c, id, x0, y0, w, h){
 }
 const swatch = id => `hd/tx/${id}.jpg`;
 const doorX = () => left()+Math.max(130,OX*0.35);
+const RD = () => visit&&visit.dk || S.deco;                       // phòng đang vẽ: của mình hoặc của bạn đang ghé
 function roomBg(){
-  const id=[S.deco.w,S.deco.f,cv.width,cv.height].join("|");
+  const id=[RD().w,RD().f,cv.width,cv.height].join("|");
   if(id!==roomKey){ roomKey=id; roomC.width=cv.width; roomC.height=cv.height; const c=roomC.getContext("2d"); c.setTransform(Q,0,0,Q,OX*Q,-OY*Q); const x0=left()-4, w=VW+8;
-    wallPaint(c,S.deco.w,x0,OY-4,w,FY-OY+4); const v=c.createLinearGradient(x0,0,x0+w,0); v.addColorStop(0,"#00000030"); v.addColorStop(.18,"#00000000"); v.addColorStop(.82,"#00000000"); v.addColorStop(1,"#00000030"); c.fillStyle=v; c.fillRect(x0,OY-4,w,FY-OY);
-    floorPaint(c,S.deco.f,x0,FY,w,H+OY-FY+4);
+    wallPaint(c,RD().w,x0,OY-4,w,FY-OY+4); const v=c.createLinearGradient(x0,0,x0+w,0); v.addColorStop(0,"#00000030"); v.addColorStop(.18,"#00000000"); v.addColorStop(.82,"#00000000"); v.addColorStop(1,"#00000030"); c.fillStyle=v; c.fillRect(x0,OY-4,w,FY-OY);
+    floorPaint(c,RD().f,x0,FY,w,H+OY-FY+4);
     const sk=c.createLinearGradient(0,FY-24,0,FY); sk.addColorStop(0,"#c98a4c"); sk.addColorStop(1,"#8a4f22"); c.fillStyle=sk; c.strokeStyle="#3d2012"; c.lineWidth=3.5; c.beginPath(); c.rect(x0-4,FY-24,w+8,24); c.fill(); c.stroke();
     c.fillStyle="#a5622c"; c.beginPath(); c.rect(x0-4,OY-4,w+8,16); c.fill(); c.stroke();
     const dx=doorX(); c.save(); c.shadowColor="#00000066"; c.shadowBlur=10*Q; c.drawImage(IMG.d_cua,dx-80,FY-264,160,266); c.restore(); c.drawImage(IMG.d_thamcua,dx-76,FY+6,152,31);
@@ -93,11 +97,11 @@ function roomBg(){
 }
 
 // ---- Đồ đã bày
-let redit=false, rsel=null, rdrag=null, rtab=0, rnight=false, rtake=null;
+let redit=false, rsel=null, rdrag=null, rtab=0, rnight=false, rtake=null, rhold=null;   // rhold: chạm vào món đồ khi chưa bấm Trang trí, kéo đi là tự vào chế độ trang trí
 const clampX = x => Math.max(left()+50,Math.min(right()-50,x));
 const itemBox = p => { const d=decoOf(p.i), x=clampX(p.x); return {x0:x-d.w/2,x1:x+d.w/2,y0:p.y-d.h,y1:p.y,d,x}; };
 // đồ nhỏ nằm trong khung của món lớn phía sau thì vẽ đè lên món đó
-const itemZ = p => { const d=decoOf(p.i); if(d.k==="tuong") return -1e4+p.y; if(d.k==="tham") return 200+p.y*0.01; let z=p.y; if(d.k==="nho") for(const o of S.deco.put){ if(o===p) continue; const b=itemBox(o), x=clampX(p.x); if(b.d.k==="san"&&x>b.x0&&x<b.x1&&p.y>=b.y0-4&&p.y<=b.y1) z=Math.max(z,o.y+0.5); } return z; };
+const itemZ = p => { const d=decoOf(p.i); if(d.k==="tuong") return -1e4+p.y; if(d.k==="tham") return 200+p.y*0.01; let z=p.y; if(d.k==="nho") for(const o of RD().put){ if(o===p) continue; const b=itemBox(o), x=clampX(p.x); if(b.d.k==="san"&&x>b.x0&&x<b.x1&&p.y>=b.y0-4&&p.y<=b.y1) z=Math.max(z,o.y+0.5); } return z; };
 const TOPY = {tudg:52,bep:30,banan:34,kechen:6,ban:47,tu:6,ke:30,tulanh:5,ketsat:8,giuong:56,giuongvip:176,sofa:78,tv:94,beca:6};        // mặt bàn, nóc tủ: cách đỉnh hình bao nhiêu
 function itemFix(p){                                                 // tranh trên tường, tủ dưới sàn, đồ nhỏ đặt lên mặt bàn tủ hoặc rơi xuống sàn
   const d=decoOf(p.i); p.x=clampX(p.x);
@@ -107,7 +111,7 @@ function itemFix(p){                                                 // tranh tr
   p.y=Math.max(FY+12,Math.min(H+OY-20,p.y));
 }
 function roomItems(items){
-  for(const p of S.deco.put){ const d=decoOf(p.i), im=IMG["d_"+p.i]; if(!d||!im) continue;
+  for(const p of RD().put){ const d=decoOf(p.i), im=IMG["d_"+p.i]; if(!d||!im) continue;
     items.push({y:itemZ(p), f:()=>{ const x=clampX(p.x), drag=rdrag&&rdrag.p===p; if(d.k==="san"||d.k==="nho"&&p.y>=FY+12) shadow(x,p.y-3,d.w*0.44,8);
       cx.save(); cx.translate(x,p.y); if(drag) cx.scale(1.05,1.05); if(p.f) cx.scale(-1,1); if(d.id==="denlong"){ cx.translate(0,-d.h); cx.rotate(Math.sin(S.t*1.6+p.x)*0.05); cx.translate(0,d.h); }
       if(redit&&rsel===p){ cx.shadowColor="#ffd23f"; cx.shadowBlur=22*Q; } else if(d.k==="tuong"){ cx.shadowColor="#00000055"; cx.shadowBlur=7*Q; cx.shadowOffsetY=4*Q; } cx.drawImage(im,-d.w/2,-d.h,d.w,d.h); cx.restore(); }}); }
@@ -115,7 +119,7 @@ function roomItems(items){
 function roomNight(){                                                // tắt đèn: phòng tối, chỉ còn quầng sáng quanh các loại đèn
   if(rnight){ cx.fillStyle="#101a4a78"; cx.fillRect(left()-5,0,VW+10,H+OY+5); }
   cx.save(); cx.globalCompositeOperation="lighter";
-  for(const p of S.deco.put){ const r={dencay:170,denday:110,noel:110,denlong:100}[p.i]; if(!r) continue; const d=decoOf(p.i), x=clampX(p.x), y=p.y-d.h*(p.i==="dencay"?.82:.55), a=(rnight?0.55:0.15)*(0.85+0.15*Math.sin(S.t*3+p.x)), g=cx.createRadialGradient(x,y,5,x,y,r); g.addColorStop(0,`rgba(255,214,120,${a})`); g.addColorStop(1,"rgba(255,214,120,0)"); cx.fillStyle=g; cx.fillRect(x-r,y-r,r*2,r*2); }
+  for(const p of RD().put){ const r={dencay:170,denday:110,noel:110,denlong:100}[p.i]; if(!r) continue; const d=decoOf(p.i), x=clampX(p.x), y=p.y-d.h*(p.i==="dencay"?.82:.55), a=(rnight?0.55:0.15)*(0.85+0.15*Math.sin(S.t*3+p.x)), g=cx.createRadialGradient(x,y,5,x,y,r); g.addColorStop(0,`rgba(255,214,120,${a})`); g.addColorStop(1,"rgba(255,214,120,0)"); cx.fillStyle=g; cx.fillRect(x-r,y-r,r*2,r*2); }
   cx.restore();
 }
 
@@ -124,6 +128,7 @@ const roomHit = p => [...S.deco.put].sort((a,b)=>itemZ(b)-itemZ(a)).find(o=>{ co
 function roomDown(p){
   const o=roomHit(p);
   if(redit){ rsel=o||null; if(o){ rdrag={p:o,dx:clampX(o.x)-p.x,dy:o.y-p.y}; sfx("pop"); } roomTool(); return; }
+  rhold = o ? {o,x:p.x,y:p.y} : null;
   if(!o && Math.abs(p.x-doorX())<74 && p.y>FY-262 && p.y<FY+10) return roomExit();
   if(o && /^giuong/.test(o.i)) return roomSleep(o);
   if(o && o.i==="dencay"){ rnight=!rnight; sfx("pop"); return; }
@@ -136,11 +141,14 @@ function roomDown(p){
 function roomBath(o){ const m=Math.ceil(((S.deco.bt||0)+18e5-Date.now())/60000); if(m>0) return toast(`Mới tắm xong, ${m} phút nữa tắm tiếp nhé`); const x=10+Math.round(comfort()*0.4); S.deco.bt=Date.now(); sfx("lvl"); gainXp(x); for(let i=0;i<6;i++) floatText(o.x+rnd(-50,50),o.y-120-rnd(0,40),"○","#bfe8ff"); floatText(o.x,o.y-170,`Tắm mát quá! +${x} KN`,"#b9f5a0"); save(); hudUpdate(); }
 function roomSleep(o){ const m=Math.ceil((S.deco.sl+18e5-Date.now())/60000); if(m>0) return toast(`Chưa buồn ngủ, ${m} phút nữa ngủ tiếp nhé`); const x=15+Math.round(comfort()*0.6); S.deco.sl=Date.now(); flash("#101a4a"); sfx("lvl"); gainXp(x); floatText(o.x,o.y-150,`Ngủ ngon quá! +${x} KN`,"#b9f5a0"); save(); hudUpdate(); }
 addEventListener("pointermove",e=>{
+  if(rtake){ const dx=e.clientX-rtake.x, dy=rtake.y-e.clientY;                     // kéo ngang: lướt khay đồ, kéo lên (kể cả chéo): lấy món ra
+    if(rtake.pan || Math.abs(dx)>10 && dy<Math.abs(dx)*0.45){ rtake.pan=1; rtake.el._drag=true; rtake.l.scrollLeft=rtake.sl-dx*(rtake.l.offsetWidth/(rtake.l.getBoundingClientRect().width||1)); return; } }
   if(rtake && rtake.y-e.clientY>14){ const {id,el}=rtake, d=decoOf(id); rtake=null; if(d && (S.deco.own[id]||0)>placed(id)){ el._drag=true; const p=stagePos(e), o=putItem(id,p.x,p.y+d.h/2,true); if(o) rdrag={p:o,dx:0,dy:d.h/2}; } }
-  if(!rdrag) return; const p=stagePos(e), q=rdrag.p, d=decoOf(q.i); q.x=p.x+rdrag.dx; q.y=p.y+rdrag.dy; if(d.k==="tuong") q.y=Math.max(OY+20+d.h,Math.min(FY-30,q.y)); else if(d.k!=="nho") q.y=Math.max(FY+12,q.y); roomTool();
+  if(rhold && !rdrag && zone==="room" && !visit){ const h=stagePos(e), o=rhold.o; if(Math.hypot(h.x-rhold.x,h.y-rhold.y)>16){ const {x,y}=rhold; rhold=null; if(S.deco.put.includes(o)){ roomEdit(true); rsel=o; $("stagein").classList.add("rdg"); rdrag={p:o,dx:clampX(o.x)-x,dy:o.y-y}; } } }
+  if(!rdrag) return; $("stagein").classList.add("rdg"); const p=stagePos(e), q=rdrag.p, d=decoOf(q.i); q.x=p.x+rdrag.dx; q.y=p.y+rdrag.dy; if(d.k==="tuong") q.y=Math.max(OY+20+d.h,Math.min(FY-30,q.y)); else if(d.k!=="nho") q.y=Math.max(FY+12,q.y); roomTool();
 });
-addEventListener("pointerup",()=>{ rtake=null; if(!rdrag) return; itemFix(rdrag.p); rdrag=null; roomTool(); roomTray(); roomBar(); save(); });
-addEventListener("pointercancel",()=>{ rtake=null; if(rdrag){ itemFix(rdrag.p); rdrag=null; roomTool(); roomTray(); } });
+addEventListener("pointerup",()=>{ $("stagein").classList.remove("rdg"); rtake=rhold=null; if(!rdrag) return; itemFix(rdrag.p); rdrag=null; roomTool(); roomTray(); roomBar(); save(); });
+addEventListener("pointercancel",()=>{ $("stagein").classList.remove("rdg"); rtake=rhold=null; if(rdrag){ itemFix(rdrag.p); rdrag=null; roomTool(); roomTray(); save(); } });
 
 // ---- Thanh bày đồ
 const RTAB = [["Nội thất",d=>d.k==="san"||d.k==="tham"],["Treo tường",d=>d.k==="tuong"],["Đồ nhỏ",d=>d.k==="nho"],["Tường, sàn"]];
@@ -152,7 +160,7 @@ function roomTray(){
       return `<div class="tit ${f>0?"has":d.p!=null?"buy":"lockd"} ${use?"use":""}" data-i="${d.id}" title="${d.n}${d.p==null?": "+fromText(d):""}"><img draggable="false" src="${sk?swatch(d.id):decoImg(d.id)}"><b>${d.n}</b><span>${sk?(use?"Đang dùng":own?"Dùng":d.p!=null?fmt(d.p):"Cách nhận"):f>0?`Bày (còn ${f})`:d.p!=null?fmt(d.p):own?"Đã bày hết":"Cách nhận"}</span>${d.c?`<i>+${d.c}</i>`:""}</div>`; }).join("")}</div><div class="tend"><small>Đã bày<b>${S.deco.put.length}/${roomMax()||0}</b></small><div class="btn green" id="tdone">Xong</div></div>`;
   const l=t.querySelector(".tlist"); l.scrollLeft=sc; l.onwheel=e=>{ l.scrollLeft+=e.deltaY||e.deltaX; e.preventDefault(); };
   t.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ rtab=+b.dataset.t; sfx("pop"); roomTray(); });
-  t.querySelectorAll("[data-i]").forEach(b=>{ b.onpointerdown=e=>{ b._drag=false; rtake={id:b.dataset.i,y:e.clientY,el:b}; }; b.onclick=()=>{ if(!b._drag) trayClick(b.dataset.i); }; });
+  t.querySelectorAll("[data-i]").forEach(b=>{ b.onpointerdown=e=>{ b._drag=false; rtake={id:b.dataset.i,x:e.clientX,y:e.clientY,el:b,l:b.parentNode,sl:b.parentNode.scrollLeft}; }; b.onclick=()=>{ if(!b._drag) trayClick(b.dataset.i); }; });
   $("tdone").onclick=()=>roomEdit(false);
 }
 function putItem(id,x,y,drag){ const M=roomMax(); if(S.deco.put.length>=M){ toast(`Nhà này bày tối đa ${M} món, xây nhà lớn hơn để bày thêm`); return null; } const o={i:id,x,y,f:0}; S.deco.put.push(o); rsel=o; sfx("buy"); if(!drag){ itemFix(o); roomTray(); save(); } roomTool(); return o; }
@@ -169,8 +177,8 @@ function roomTool(){                                                 // nút L�
   if(!t.innerHTML){ t.innerHTML=`<div class="btn blue s" id="dflip">Lật</div><div class="btn red s" id="dback">Cất</div>`; $("dflip").onclick=()=>{ rsel.f=rsel.f?0:1; sfx("pop"); save(); }; $("dback").onclick=()=>{ S.deco.put=S.deco.put.filter(o=>o!==rsel); rsel=null; sfx("pop"); roomTool(); roomTray(); roomBar(); save(); }; }
 }
 function roomEdit(v){ redit=v; rsel=rdrag=null; if(v){ S.deco.nw=0; rnight=false; } $("stagein").classList.toggle("redit",v); roomTool(); roomTray(); roomBar(); hudUpdate(); save(); }
-function roomBar(){ $("rbar").innerHTML=`<div class="rtabs">${ROOMS.map(R=>{ const own=R.id==="khach"||(S.deco.ro||{})[R.id]; return `<div class="${R.id===roomCur()?"on":""} ${own?"":"lk"}" data-rm="${R.id}">${R.n}${own?"":`<small>${S.house.lvl<R.lv?`Nhà cấp ${R.lv}`:fmt(R.p)}</small>`}</div>`; }).join("")}</div><div class="rinfo"><b>${roomOf(roomCur()).n}</b><span><img class=ic src=hd/e/dep.svg> Tiện nghi ${comfort()}</span><span><img class=ic src=hd/e/coin.svg> Tiền thuê +${Math.round(roomB()*100)}%</span></div><div class="btn blue" id="rb3">Phân hủy</div><div class="btn green" id="rb1">${redit?"Xong":"Bày đồ"}</div><div class="btn" id="rb2">Ra ngoài</div>`; $("rb1").onclick=()=>roomEdit(!redit); $("rb2").onclick=roomExit; $("rb3").onclick=()=>crafModal(0);
+function roomBar(){ $("rbar").innerHTML=`<div class="rtabs">${ROOMS.map(R=>{ const own=R.id==="khach"||(S.deco.ro||{})[R.id]; return `<div class="${R.id===roomCur()?"on":""} ${own?"":"lk"}" data-rm="${R.id}">${R.n}${own?"":`<small>${S.house.lvl<R.lv?`Nhà cấp ${R.lv}`:fmt(R.p)}</small>`}</div>`; }).join("")}</div><div class="rinfo"><b>${roomOf(roomCur()).n}</b><span><img class=ic src=hd/e/dep.svg> Tiện nghi ${comfort()}</span><span><img class=ic src=hd/e/coin.svg> Tiền thuê +${Math.round(roomB()*100)}%</span></div><div class="btn blue" id="rb3">Phân hủy</div><div class="btn green" id="rb1">${redit?"Xong":"Trang trí"}</div><div class="btn" id="rb2">Ra ngoài</div>`; $("rb1").onclick=()=>roomEdit(!redit); $("rb2").onclick=roomExit; $("rb3").onclick=()=>crafModal(0);
   document.querySelectorAll("#rbar [data-rm]").forEach(b=>b.onclick=()=>{ const id=b.dataset.rm; if(id==="khach"||(S.deco.ro||{})[id]) roomSwitch(id); else roomBuy(id,b); }); }
-function roomEnter(){ if(S.house.lvl<2) return toast("Xây nhà trước đã rồi mới vào ở được"); if(zone==="lot") lotLeave(); zone="room"; npcs=[]; floats=[]; resetPlayer(); player.x=doorX()+20; player.y=FY+50; player.tx=doorX()+210; player.ty=FY+120; petReset(); $("stagein").classList.add("inroom"); sfx("pop"); rideReset(); roomEdit(false); if(!S.deco.put.length) toast("Nhà còn trống trơn, bấm Bày đồ để trang trí nhé",4000); }
+function roomEnter(){ if(S.house.lvl<2) return toast("Xây nhà trước đã rồi mới vào ở được"); if(zone==="lot") lotLeave(); zone="room"; npcs=[]; floats=[]; resetPlayer(); player.x=doorX()+20; player.y=FY+50; player.tx=doorX()+210; player.ty=FY+120; petReset(); $("stagein").classList.add("inroom"); sfx("pop"); rideReset(); roomEdit(false); if(!S.deco.put.length) toast("Nhà còn trống trơn, bấm nút Trang trí để sắm đồ nhé",4000); }
 function roomExit(){ setZone("home"); }
 function roomLeave(){ redit=false; rsel=rdrag=null; $("stagein").classList.remove("inroom","redit"); $("tray").style.display="none"; $("dtool").style.display="none"; }

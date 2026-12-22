@@ -15,7 +15,7 @@ const RK_BOTS = ["Út Mập","Tư Lùn","Bé Na","Sáu Bảnh","Hai Lúa","Thím
 const rkGrow = d => 1+Math.max(0,Math.floor((d+3)/7)-RK_WK0)*0.04;        // chủ sạp ảo giàu dần mỗi tuần
 const botDay = (b,d) => Math.round(b.base*rkGrow(d)*(0.7+0.45*rkRnd(d*131+ +b.id.slice(1))()));
 const botWk = (b,w) => { let m=0; const d0=w*7-3, dn=Math.min(d0+6, RK_DAY()); for(let d=d0; d<=dn; d++) m=Math.max(m, botDay(b,d)); return m; };
-const rkLook = () => ({sex:S.sex, wear:{...S.wear}, c:S.sex==="f"?2:1});
+const rkLook = () => ({sex:S.sex, wear:{...S.wear}, c:S.sex==="f"?2:1, av:S.av==="me"?(S.avi?"@"+S.avi:""):S.av||""});
 
 // ---- đo tiền kiếm mỗi giây: cộng dồn 30 ô, mỗi ô 10 giây (5 phút gần nhất) + tiền thuê nhà chảy đều
 let ernB = new Array(30).fill(0), ernI = 0, ernT = 0, rkT = 0, rkNet = null, rkBusy = false, rkTab = 0;
@@ -41,7 +41,7 @@ function rankTick(dt){
 }
 // ---- máy chủ
 async function rkSync(){
-  if(rkBusy) return; rkBusy=true;
+  if(rkBusy) return; rkBusy=true; await hsUp();
   try{
     const sl=RK_SLOT(), m=S.rk.mg, d = acct ? await clCall("/hangrong/rank",{name:S.name, look:rkLook(), lvl:S.lvl, eps:S.rk.dB, mg:m.v&&m.s===sl?{slot:sl,game:m.g,score:m.v}:null}) : await clCall("/hangrong/rank",null,"GET");
     if(d&&d.ok) rkNet={...d, at:Date.now()}; else rkNet = rkNet&&!rkNet.fail ? {...rkNet, at:Date.now()} : {at:Date.now(), fail:1};   // lỗi mạng: 20 giây sau mới thử lại
@@ -53,7 +53,7 @@ function rkList(kind, key){
   const net = rkNet&&!rkNet.fail ? (kind==="d" ? (key===rkNet.day?rkNet.tday:key===rkNet.day-1?rkNet.pday:null) : (key===rkNet.wk?rkNet.twk:key===rkNet.wk-1?rkNet.pwk:null)) : null;
   const L = RK_BOTS.map(b=>({n:b.n, l:b, lv:b.lv, v:kind==="d"?botDay(b,key):botWk(b,key), bot:1}));
   (net||[]).forEach(p=>{ if(p.u!==rkNet.me) L.push({n:p.n, l:p.l, lv:p.lv, v:p.v}); });
-  if(mine>0) L.push({n:S.name, l:rkLook(), lv:S.lvl, v:mine, me:1});
+  if(mine>0 && !TRIAL) L.push({n:S.name, l:rkLook(), lv:S.lvl, v:mine, me:1});
   return L.sort((a,b)=>b.v-a.v).slice(0,60);
 }
 const rkRank = (kind,key) => { const i=rkList(kind,key).findIndex(x=>x.me); return i<0?0:i+1; };
@@ -68,8 +68,8 @@ const PRIZE = {
 const prizeOf = (k,rank) => PRIZE[k].find(p=>rank>=p[0]&&rank<=p[1]);
 const chestTxt = c => [1,2,3].filter(i=>c[i-1]).map(i=>`${c[i-1]} ${CHEST[i].n}`).join(", ");
 function prizeHtml(k,rank){ const p=prizeOf(k,rank); if(!p) return ""; const t=p[4]&&titleOf(p[4]);
-  return `<b class="gr">+${fmt(Math.round(p[2]*RKF()/1000)*1000)}</b>${chestTxt(p[3])?` · ${chestTxt(p[3])}`:""}${t?` · danh hiệu <b>${titleName(t)}</b>`:""}`; }
-function prizeGive(k,rank){ const p=prizeOf(k,rank); if(!p) return; addMoney(Math.round(p[2]*RKF()/1000)*1000); p[3].forEach((n,i)=>S.chest[i+1]+=n); if(p[4]){ S.rk.t[p[4]]=(S.rk.t[p[4]]||0)+1; } sfx("lvl"); titleCheck(); hudUpdate(); }
+  return `<b class="gr">+${fmt(Math.round(p[2]*RKF()/1000)*1000)}</b>${chestTxt(p[3])?` · ${chestTxt(p[3])}`:""}${t?` · danh hiệu <b>${titleName(t)}</b> (24 giờ)`:""}`; }
+function prizeGive(k,rank){ const p=prizeOf(k,rank); if(!p) return; addMoney(Math.round(p[2]*RKF()/1000)*1000); p[3].forEach((n,i)=>S.chest[i+1]+=n); if(p[4]){ S.tx=S.tx||{}; S.tx[p[4]]=Date.now()+RK24; S.rk.t[p[4]]=(S.rk.t[p[4]]||0)+1; } sfx("lvl"); titleCheck(); hudUpdate(); }
 // quà chưa nhận của ngày/tuần/ca trước
 function rkPending(){
   const r=S.rk, out=[];
@@ -81,14 +81,14 @@ function rkPending(){
 function rkClaim(o){ const r=S.rk; if(o.k==="d") r.cd=o.key+1; else if(o.k==="w") r.cw=o.key+1; else r.cs=o.key; prizeGive(o.k,o.rank); save(); }
 
 // ---- giao diện
-const rkAv = l => `<img src="hd/cs/c${(l&&l.c)||1}.png" loading="lazy" decoding="async">`;   // ảnh mặt nhỏ, nhẹ cho điện thoại
+const rkAv = (l,me) => `<img src="${me&&meAv()||(l&&/^@[a-f0-9]{16}$/.test(l.av)?CL_API[0]+"/hangrong/pic?id="+l.av.slice(1):l&&AVS.some(a=>a.k===l.av)?avUrl(l.av):`hd/cs/c${(l&&+l.c)||1}.png`)}" onerror="this.onerror=null;this.src='hd/cs/c${(l&&+l.c)||1}.png'" loading="lazy" decoding="async">`;   // ảnh mặt nhỏ, nhẹ cho điện thoại
 const epsTxt = v => fmt(v)+"/giây";
 function rankModal(tab=rkTab){
   rkTab=tab; rkRoll(); if(!rkNet || Date.now()-rkNet.at>20e3){ const was=JSON.stringify(rkNet&&[rkNet.fail,rkNet.tday,rkNet.twk]); rkSync().then(()=>{ const now=JSON.stringify(rkNet&&[rkNet.fail,rkNet.tday,rkNet.twk]); if(now!==was && $("box").dataset.t==="Bảng xếp hạng" && modalOpen()){ const b=$("box"), y=b.scrollTop, l=b.querySelector(".rklist"), ly=l?l.scrollTop:0; rankModal(rkTab); b.scrollTop=y; const l2=b.querySelector(".rklist"); if(l2) l2.scrollTop=ly; } }); }
   const pend=rkPending(), d=RK_DAY(), w=RK_WK(), kind=tab===0?"d":"w", key=tab===0?d:w, L=rkList(kind,key), myR=L.findIndex(x=>x.me)+1;
   const ch=rkChamp(), left=tab===0?864e5-((Date.now()+7*3600e3)%864e5):(7-((d+3)%7))*864e5-((Date.now()+7*3600e3)%864e5);
   const hh=Math.floor(left/3600e3), tl=hh>=24?`${Math.floor(hh/24)} ngày ${hh%24} giờ`:`${hh} giờ ${Math.floor(left%3600e3/60e3)} phút`;
-  const row=(x,i)=>`<div class="rkr ${x.me?"me":""} ${i<3?"t"+(i+1):""}"><i>${i+1}</i>${rkAv(x.l)}<div><b>${esc(x.n)}</b><small>Cấp ${x.lv}${x.bot?"":x.me?" · Bạn":" · Người chơi"}</small></div><em>${epsTxt(x.v)}</em></div>`;
+  const row=(x,i)=>`<div class="rkr ${x.me?"me":""} ${i<3?"t"+(i+1):""}"><i>${i+1}</i>${rkAv(x.l,x.me)}<div><b>${esc(x.n)}</b><small>Cấp ${x.lv}${x.bot?"":x.me?" · Bạn":" · Người chơi"}</small></div><em>${epsTxt(x.v)}</em></div>`;
   openModal("Bảng xếp hạng","mrank",`
     <div class="rkhd"><div class="rkme"><small>Bạn đang kiếm</small><b>${epsTxt(epsNow())}</b><span>Kỷ lục ${tab===0?"hôm nay":"tuần này"}: <b>${epsTxt(tab===0?S.rk.dB:S.rk.wB)}</b>${myR?` · Hạng <b>${myR}</b>`:""}</span></div>
       <div class="rkch"><small>Vua tuần trước</small><b>${ch?esc(ch.n):"Chưa có"}</b><span>${ch?epsTxt(ch.v)+" · có tượng ở Chợ đầu mối":""}</span></div></div>

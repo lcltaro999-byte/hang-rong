@@ -51,7 +51,7 @@ function thugEvent(){
       await wait(140); if(!$("dme")) return; pow(t); shake(); fsfx(p==="upper"?"boom":"hook"); fxHit(p?720:270,p?290:310,p==="upper"?1.6:1.05,p?"#ffb31a":"#ff4a3a"); if(!p) myPose(me,"hurt");
       await wait(300); if(!$("dme")) return; $(w).classList.remove("hit"); me.style.translate="0px 0px"; myPose(me,"stance"); await wait(130); if(!$("dme")) return; }
     battleStop(); const won=Math.random()<pWin; myPose(me,won?"win":"hurt"); for(const q in POSE) me.classList.remove("p-"+q);
-    if(won){ S.thug++; const ch=Math.random()<0.4; if(ch) S.chest[1]++; const r=20000+L*6000; addMoney(r); gainXp(30); flash(); $("dth").src="hd/thugcry.png"; $("dth").classList.add("flee"); $("dme").classList.add("win"); say("Huhu, má ơi cứu con!"); sfx("lvl"); burst($("duel"),22,"","72%","45%"); addLog(`Đuổi được bảo kê, nhặt được <b>${fmt(r)}</b>`); end("THẮNG RỒI! +30 KN","Gã chạy mất dép, đánh rơi "+fmt(r)+(ch?" và một Hòm Gỗ!":"."),true); }
+    if(won){ S.thug++; tetQ("boss"); const ch=Math.random()<0.4; if(ch) S.chest[1]++; const r=20000+L*6000; addMoney(r); gainXp(30); flash(); $("dth").src="hd/thugcry.png"; $("dth").classList.add("flee"); $("dme").classList.add("win"); say("Huhu, má ơi cứu con!"); sfx("lvl"); burst($("duel"),22,"","72%","45%"); addLog(`Đuổi được bảo kê, nhặt được <b>${fmt(r)}</b>`); end("THẮNG RỒI! +30 KN","Gã chạy mất dép, đánh rơi "+fmt(r)+(ch?" và một Hòm Gỗ!":"."),true); }
     else { const m=Math.min(S.money,Math.round(fee*1.6/1000)*1000); S.money-=m; flash("#e03e3e"); $("dme").classList.add("lose"); $("dth").classList.add("laugh"); say("Yếu mà đòi ra gió!"); sfx("bad"); addLog(`Đánh bảo kê bị thua, mất <b>${fmt(m)}</b>`); end("Thua rồi…","Mất "+fmt(m)+". Tăng Khỏe rồi phục thù nhé.",false); } });
 }
 
@@ -79,3 +79,24 @@ function rescue(){
   S.help.n++; const a=70000+S.lvl*8000; S.money+=a; addLog(`Cô Sáu cho vốn làm lại <b>${fmt(a)}</b>`);
   openModal("Cô Sáu thương tình","n7",`<div class="giftrow"><img src="hd/c6.png"><div><p>“Trắng tay rồi hả con? Cầm đỡ chút vốn mà nhập hàng, lời rồi thì ráng giữ nghen.”</p><div class="giftm">+${fmt(a)}</div><div class="btn green" onclick="closeModal();marketModal()">Đi nhập hàng</div></div></div>`); sfx("coin"); hudUpdate();
 }
+
+// --- Lên cấp: chữ lớn, hào quang quanh nhân vật, pháo hoa, nhạc mừng
+let lvAuraT = 0;
+function levelUp(lv, pts){
+  lvAuraT = 3; sfx("levelup"); flash("#fff3b0");
+  const e=document.createElement("div"); e.className="lvup";
+  e.innerHTML=`<div class="lvrays"></div><div class="lvbox"><b>LÊN CẤP!</b><div class="lvn">${lv}</div><span>+${pts} điểm tiềm năng</span></div>`;
+  $("stage").appendChild(e); setTimeout(()=>e.classList.add("out"),2500); setTimeout(()=>e.remove(),3000);
+  const C=["#ffd23f","#ff5a4a","#5ad1ff","#9dff6a","#ff8ae2","#ffffff"];
+  for(let k=0;k<5;k++) setTimeout(()=>{ const x=15+Math.random()*70, y=14+Math.random()*34, c=C[k%C.length];
+    for(let i=0;i<26;i++){ const d=document.createElement("i"); d.className="bit fw"; d.style.background=`radial-gradient(#fff 20%,${c} 45%,transparent 72%)`; const a=i/26*Math.PI*2, r=110+Math.random()*70;
+      d.style.left=x+"%"; d.style.top=y+"%"; d.style.setProperty("--x",Math.cos(a)*r+"px"); d.style.setProperty("--y",Math.sin(a)*r+40+"px"); d.style.setProperty("--r","0deg"); e.appendChild(d); } }, 150+k*320);
+}
+function lvAura(dt){
+  if(lvAuraT<=0||visit||!player) return; lvAuraT-=dt; const a=Math.min(1,lvAuraT/0.8), x=player.x, y=player.y-(riding()?100:80), R=150;
+  cx.save(); cx.globalAlpha=a*0.9; const g=cx.createRadialGradient(x,y,10,x,y,R); g.addColorStop(0,"#fff6c0"); g.addColorStop(0.45,"#ffd23f88"); g.addColorStop(1,"#ffd23f00"); cx.fillStyle=g; cx.beginPath(); cx.arc(x,y,R,0,7); cx.fill();
+  cx.translate(x,y); cx.rotate(S.t*0.8); cx.fillStyle="#fff3a8"; cx.globalAlpha=a*0.45; for(let i=0;i<12;i++){ cx.rotate(Math.PI/6); cx.beginPath(); cx.moveTo(0,0); cx.lineTo(R*1.15,-9); cx.lineTo(R*1.15,9); cx.fill(); }
+  cx.restore();
+  if(Math.random()<dt*30){ const q=rnd(0,6.28), r=rnd(20,90); sparkAt(x+Math.cos(q)*r, y+Math.sin(q)*r*1.3); }
+}
+function sparkAt(x,y){ if(sparks.length<160) sparks.push({x,y,vx:rnd(-20,20),vy:rnd(-90,-40),t:0,life:rnd(0.6,1),c:Math.random()<0.6?"#fff3a8":"#ffc93a",r:rnd(2,4)}); }
