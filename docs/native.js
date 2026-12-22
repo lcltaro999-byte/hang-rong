@@ -10,19 +10,20 @@
   const Upd = reg("CapacitorUpdater"), Apk = reg("ApkUpdater"), AppP = reg("App"), GAuth = reg("NativeGoogleAuth");
   let build = 0, busy = false, readyWeb = null, apkGot = null, apkLater = 0, apkDl = false, apkAsk = false;      // apkAsk: đang chờ người chơi bật quyền cài đặt
 
+  // ---- tên lớp phải bắt đầu bằng hr: trùng lớp của game (.k là nút khu phố) thì hộp thoại bị bóp thành chấm tròn
   // ---- hộp thoại nhỏ (đơn vị px thật của điện thoại, không theo sân khấu game)
   const css = document.createElement("style");
   css.textContent = `#hrup{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#0008;font-family:'Baloo 2',sans-serif}
-#hrup .k{background:#fff7e6;border:3px solid #fff;border-radius:18px;box-shadow:0 4px 0 #7a4a1a;max-width:min(440px,90vw);max-height:88vh;overflow:auto;padding:14px 18px;color:#4a2410;font-weight:600;font-size:15px;line-height:1.35}
-#hrup h3{margin:0 0 6px;font-size:19px;color:#e8730c}#hrup ul{margin:6px 0;padding-left:20px}#hrup .r{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
-#hrup button{font:800 15px 'Baloo 2',sans-serif;border:0;border-radius:12px;padding:7px 14px;color:#fff;background:#39b54a;box-shadow:0 3px 0 #1d6a1b}#hrup button.g{background:#b8a58a;box-shadow:0 3px 0 #7d6a4f}
+#hrup .hrk{background:#fff7e6;border:3px solid #fff;border-radius:18px;box-shadow:0 4px 0 #7a4a1a;max-width:min(440px,90vw);max-height:88vh;overflow:auto;padding:14px 18px;color:#4a2410;font-weight:600;font-size:15px;line-height:1.35}
+#hrup h3{margin:0 0 6px;font-size:19px;color:#e8730c}#hrup ul{margin:6px 0;padding-left:20px}#hrup .hrr{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+#hrup button{font:800 15px 'Baloo 2',sans-serif;border:0;border-radius:12px;padding:7px 14px;color:#fff;background:#39b54a;box-shadow:0 3px 0 #1d6a1b}#hrup button.hrg{background:#b8a58a;box-shadow:0 3px 0 #7d6a4f}
 #hrbar{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:9998;background:#3a2212ee;color:#fff;border-radius:12px;padding:4px 12px;font:700 12px 'Baloo 2',sans-serif;display:none;min-width:200px;text-align:center}
 #hrbar i{display:block;height:5px;border-radius:3px;background:#ffcf4a;margin-top:3px;width:0}`;
   document.head.appendChild(css);
   const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   function dlg(html, btns){
     close(); const d = document.createElement("div"); d.id = "hrup";
-    d.innerHTML = `<div class="k">${html}<div class="r">${btns.map((b, i) => `<button data-i="${i}" class="${b.g ? "g" : ""}">${esc(b.t)}</button>`).join("")}</div></div>`;
+    d.innerHTML = `<div class="hrk">${html}<div class="hrr">${btns.map((b, i) => `<button data-i="${i}" class="${b.g ? "hrg" : ""}">${esc(b.t)}</button>`).join("")}</div></div>`;
     d.querySelectorAll("button").forEach(b => b.onclick = () => { const x = btns[+b.dataset.i]; if(!x.keep) close(); x.f && x.f(); });
     document.body.appendChild(d);
   }
