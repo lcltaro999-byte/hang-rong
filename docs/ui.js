@@ -8,11 +8,12 @@ function openModal(title, icon, html, opt={}){
   b.innerHTML = (opt.cls||"").startsWith("duelbox") ? html : `<div class="ttl">${icon?`<img src="hd/${icon.includes(".")?icon:icon+".png"}">`:""}<span>${title}</span><div class="ttlr"><span class="purse"><img class=ic src=hd/e/coin.svg> ${fmt(S?S.money:0)}</span>${opt.lock?"":`<div class="xbtn" onclick="closeModal()"><img class=ic src=hd/e/x.svg></div>`}</div></div><div class="body">${html}</div>`;
   mfit();
   if(sc.length && tab()===t0) for(const e of b.querySelectorAll(SCR)){ const q=sc.find(q=>q[0].startsWith(e.className+"#")&&q[0]===at(e)); if(q){ e.scrollTop=q[1]; e.scrollLeft=q[2]; } }
-  $("toast").style.display="none"; m.style.display="flex"; m.style.zIndex=S?"":40; if(!again) sfx("open");
+  $("toast").style.display="none"; m.style.display="flex"; if(PH) mfit(); m.style.zIndex=S?"":40; if(!again) sfx("open");
 }
 // Điện thoại: phóng to bảng cho chữ đủ to, bảng cao quá thì cuộn
 function mfit(){ const b=$("box"); b.style.zoom=""; b.style.maxHeight=""; b.style.maxWidth=""; if(!PH) return;
-  const w=parseFloat(getComputedStyle(b).width)||640, z=Math.max(1,Math.min(1.6,(VW-24)/w,0.68/SC)); b.style.zoom=z; b.style.maxHeight=Math.floor((H-14)/z)+"px"; b.style.maxWidth=Math.floor((VW-16)/z)+"px"; }
+  const w=parseFloat(getComputedStyle(b).width)||640; let z=Math.max(1,Math.min(1.5,(VW-24)/w,0.6/SC));
+  if(b.offsetParent){ b.style.maxHeight="none"; const h=b.scrollHeight; if(h) z=Math.max(Math.min(z,1.1),Math.min(z,(H-14)/h)); }   /* thu bảng vừa một màn hình; danh sách quá dài thì giữ chữ đủ to và cuộn */ b.style.zoom=z; b.style.maxHeight=Math.floor((H-14)/z)+"px"; b.style.maxWidth=Math.floor((VW-16)/z)+"px"; }
 function closeModal(){ battleStop(); $("modal").style.display="none"; $("box").dataset.t=""; hudUpdate(); }
 $("modal").addEventListener("pointerdown",e=>{ if(e.target.id==="modal" && !$("box").dataset.lock) closeModal(); });
 addEventListener("keydown",e=>{ if(e.key==="Escape" && modalOpen() && !$("box").dataset.lock) closeModal(); });
@@ -33,7 +34,7 @@ function slotMenu(i, k=S.kp){
     on("[data-k]",b=>{ const j=+b.dataset.k; S.money-=STALLS[j].cost; sl[i]={t:j,lv:1}; sfx("buy"); closeModal(); if(k===S.kp&&zone==="kp") coinPop(SLOT_X[i],SLOT_Y-60); toast(`Đã đặt ${STALLS[j].n}. Nhớ nhập hàng nhé!`); });
     return;
   }
-  const lv=s.lv||1, c=stallUp(s);
+  const lv=s.lv||1, c=stallUp(s,k);
   openModal(STALLS[s.t].n,"n6",`<div class="split"><div class="show"><img src="${stallUrl(s.t,s.b)}"><div class="bt s" style="--gc:${BAC[s.b||1].c}">Bậc ${s.b||1} · ${BAC[s.b||1].n}</div>${stars(lv)}<div class="srs">${stallRows(s.t,lv,1,s.b||1)}</div></div><div class="col">
     <div class="sect">Hàng bán ở quầy này</div><div class="goods">${STALLS[s.t].g.map(g=>`<div class="${S.inv[g]?"":"out"}"><img src="hd/i${g+1}.png"><b>${GOODS[g].n}</b><span>${S.inv[g]?"Còn "+S.inv[g]:"Hết hàng"}</span><em>${fmt(sellPrice(g,k,s,st))}</em></div>`).join("")}</div>
     <div class="line"><div><b>Nâng cấp quầy</b><small>${lv<STALL_MAX?`Tăng cả 3 chỉ số của quầy`:`Quầy đã đạt mức cao nhất`}</small></div>${lv<STALL_MAX?`<div class="btn" id="su" ${S.money<c?"disabled":""}>${fmt(c)}</div>`:`<span class="done"><img class=ic src=hd/e/check.svg></span>`}</div>
@@ -247,17 +248,17 @@ function clothesModal(){
 // ---- Khu nhà: bảng nằm ngay trên cảnh
 // ---- Nhiệm vụ
 function questModal(){
-  ensureQuests(); const L=S.q.list, n=L.filter(q=>q.claimed).length, all=n===L.length, bm=100000+S.lvl*20000;
+  ensureQuests(); const L=S.q.list, n=L.filter(q=>q.claimed).length, all=n===L.length, bm=rwd(100000+S.lvl*20000,5);
   openModal("Nhiệm vụ hằng ngày","ui6",`<div class="qtop"><img src="hd/n4.png" class="${all&&!S.q.bonus?"wig":""}"><div class="fx"><b>Rương thưởng ngày</b>${bar(n/L.length,"or")}<small>Làm xong cả ${L.length} nhiệm vụ để nhận ${fmt(bm)}, 1 điểm tiềm năng và 1 Hòm Bạc</small></div><div class="btn ${S.q.bonus?"gray":"green"}" id="qb" ${!all||S.q.bonus?"disabled":""}>${S.q.bonus?"Đã mở":"Mở rương"}</div></div>`+L.map((q,i)=>{ const d=QT.find(x=>x.k===q.k), ok=q.p>=q.n;
-    return `<div class="row ${q.claimed?"off":ok?"rdy":""}"><img src="hd/${QI[q.k]}.png"><div class="fx"><b>${d.t(q.n)}</b>${bar(q.p/q.n)}<small>${q.k==="earn"?fmt(q.p)+" / "+fmt(q.n):Math.floor(q.p)+" / "+q.n}</small></div><div class="rw"><span><img class=ic src=hd/e/coin.svg> ${fmt(q.rm)}</span><span><img class=ic src=hd/e/star.svg> ${q.rx} KN</span></div><div class="btn ${q.claimed?"gray":"green"}" data-q="${i}" ${!ok||q.claimed?"disabled":""}>${q.claimed?"Đã nhận":"Nhận"}</div></div>`; }).join(""),{cls:"w820"});
-  on("[data-q]",b=>{ const q=L[+b.dataset.q]; if(q.claimed) return; q.claimed=true; addMoney(q.rm); gainXp(q.rx); sfx("coin"); updateBadges(); questModal(); burst($("box"),14,"","84%","50%"); });
+    return `<div class="row ${q.claimed?"off":ok?"rdy":""}"><img src="hd/${QI[q.k]}.png"><div class="fx"><b>${d.t(q.n)}</b>${bar(q.p/q.n)}<small>${q.k==="earn"?fmt(q.p)+" / "+fmt(q.n):Math.floor(q.p)+" / "+q.n}</small></div><div class="rw"><span><img class=ic src=hd/e/coin.svg> ${fmt(rwd(q.rm,1.5))}</span><span><img class=ic src=hd/e/star.svg> ${q.rx} KN</span></div><div class="btn ${q.claimed?"gray":"green"}" data-q="${i}" ${!ok||q.claimed?"disabled":""}>${q.claimed?"Đã nhận":"Nhận"}</div></div>`; }).join(""),{cls:"w820"});
+  on("[data-q]",b=>{ const q=L[+b.dataset.q]; if(q.claimed) return; q.claimed=true; addMoney(rwd(q.rm,1.5)); gainXp(q.rx); sfx("coin"); updateBadges(); questModal(); burst($("box"),14,"","84%","50%"); });
   on("#qb",()=>{ S.q.bonus=true; S.chest[2]++; addMoney(bm); S.free++; sfx("lvl"); questModal(); burst($("box"),26,"","16%","24%"); toast(`+${fmt(bm)}, 1 điểm tiềm năng và 1 Hòm Bạc!`); });
 }
 
 // ---- Điểm danh
 const dstr = d => d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
 const canDaily = () => S.day.last!==dayKey();
-const dailyMoney = i => Math.round(DAILY[i].m*(1+S.lvl*0.08)/1000)*1000;
+const dailyMoney = i => rwd(Math.round(DAILY[i].m*(1+S.lvl*0.08)/1000)*1000, DAILY[i].m/50000);
 function dailyModal(){
   const y=new Date(); y.setDate(y.getDate()-1); const can=canDaily(), keep=S.day.last===dstr(y)||!can, done=keep?S.day.n:0, idx=can?done%7:(done-1)%7, base=can?done%7:((done-1)%7)+1;
   openModal("Điểm danh mỗi ngày","n2",`<div class="note top">Ghé chơi liên tục để nhận quà lớn dần. Chuỗi hiện tại: <b>${done} ngày</b>${can&&!keep&&S.day.n?" (bị đứt, bắt đầu lại)":""}</div><div class="days">${DAILY.map((d,i)=>`<div class="${i<base?"got":""} ${can&&i===idx?"now":""} ${i===6?"last":""}"><small>Ngày ${i+1}</small><img src="hd/${i===6?"n4":"ui10"}.png"><b>${fmt(dailyMoney(i))}</b>${d.pt?`<em>+${d.pt} điểm tiềm năng</em>`:""}${d.ch?`<em>+1 ${CHEST[d.ch].n}</em>`:""}${i<base?`<i><img class=ic src=hd/e/check.svg></i>`:""}</div>`).join("")}</div><div class="acts mid"><div class="btn big green" id="dg" ${can?"":"disabled"}><b>${can?"Nhận quà hôm nay":"Đã nhận, mai quay lại nhé"}</b></div></div>`,{cls:"w820"});
@@ -312,11 +313,15 @@ function goal(){
 }
 
 // ================= HUD =================
-const MENU_R = [["n1","Nhân viên",()=>staffModal(S.kp)],["ui4","Mua xe",()=>vehicleModal()],["ui7","Quần áo",()=>{ wtab=0; wtry=null; clothesModal(); }],["ui3","Nhân vật",()=>charModal(),"bc"],["mdanh","Danh hiệu",()=>titleModal(),"bt"],["ui2","Bạn bè",()=>busModal()]];
-const MENU_L = [["ui6","Nhiệm vụ",()=>questModal(),"bq"],["n2","Điểm danh",()=>dailyModal(),"bd"],["n3","Thành tựu",()=>achModal(),"ba"],["mboss","Trùm",()=>bossModal(),"bb"],["mchest","Hòm quà",()=>chestModal(),"bh"],["mrank","Xếp hạng",()=>rankModal(0),"bk"],["ui5","Nhật ký",()=>logModal()]];
+// nút chức năng gom theo nhóm có tiêu đề: trái = việc mỗi ngày, phải = nhân vật và cửa hàng
+const MENU_L = [["Mỗi ngày",[["ui6","Nhiệm vụ",()=>questModal(),"bq"],["n2","Điểm danh",()=>dailyModal(),"bd"],["mchest","Hòm quà",()=>chestModal(),"bh"]]],
+  ["Thử thách",[["mboss","Trùm",()=>bossModal(),"bb"],["mrank","Xếp hạng",()=>rankModal(0),"bk"],["n3","Thành tựu",()=>achModal(),"ba"]]]];
+const MENU_R = [["Nhân vật",[["ui3","Nhân vật",()=>charModal(),"bc"],["mdanh","Danh hiệu",()=>titleModal(),"bt"],["mpet.svg","Thú cưng",()=>{ psel=null; petModal(); },"bp"]]],
+  ["Cửa hàng",[["n1","Nhân viên",()=>staffModal(S.kp)],["ui7","Quần áo",()=>{ wtab=0; wtry=null; clothesModal(); }],["ui4","Mua xe",()=>vehicleModal()]]]];
 function buildMenus(){
-  for(const [id,list] of [["menu",MENU_R],["menul",MENU_L]]){ const m=$(id); m.innerHTML=list.map(b=>`<div class="mb"><img src="hd/${b[0].includes(".")?b[0]:b[0]+".png"}"><span>${b[1]}</span>${b[3]?`<i class="dot" id="${b[3]}"></i>`:""}</div>`).join("");
-    [...m.children].forEach((e,i)=>e.onclick=()=>{ sndInit(); if(visit && list[i][1]!=="Bạn bè"){ toast("Về khu phố trước đã nhé!"); return; } list[i][2](); }); }
+  for(const [id,groups] of [["menu",MENU_R],["menul",MENU_L]]){ const m=$(id), all=groups.flatMap(g=>g[1]);
+    m.innerHTML=groups.map(([t,list])=>`<div class="mg"><b class="mgt">${t}</b>${list.map(b=>`<div class="mb" data-mi="${all.indexOf(b)}"><img src="hd/${b[0].includes(".")?b[0]:b[0]+".png"}"><span>${b[1]}</span>${b[3]?`<i class="dot" id="${b[3]}"></i>`:""}</div>`).join("")}</div>`).join("");
+    m.querySelectorAll("[data-mi]").forEach(e=>e.onclick=()=>{ sndInit(); if(visit){ toast("Về khu phố trước đã nhé!"); return; } all[+e.dataset.mi][2](); }); }
   $("hud").innerHTML=`<div class="av"><img id="hav"></div><div class="hi"><div class="nm"><span id="hnm"></span><span class="lv" id="hlv"></span></div><div class="m"><img src="hd/ui10.png"><b id="hmo"></b></div><div class="bar xp"><i id="hxp"></i><u id="hxt"></u></div><div class="chips" id="hch"></div></div>`;
   $("hud").onclick=()=>{ if(!visit){ csel=null; charModal(); } };
   $("goal").onclick=()=>{ if(!visit) goal().f(); };
@@ -341,11 +346,11 @@ function hudUpdate(){
   if(key!==kpKey){ kpKey=key; const nx=kpList().slice(1).find(k=>S.lvl<kpReq(k));
     $("kp").innerHTML=`<div class="track"><span class="lbl">Khu phố</span>${kpList().map(k=>{ const lock=S.lvl<kpReq(k), n=S.staff[k].filter(Boolean).length, rv=k===KP_RIVER; return `<div class="k ${rv?"rv":""} ${lock?"lock":""} ${z==="kp"&&S.kp===k?"on":""}" data-k="${k}" title="${rv?"Phố Sông Nước · ":""}${lock?"Mở ở cấp "+kpReq(k):"Giá bán +"+Math.round((kpBonus(k)-1)*100)+"%"}">${lock?"<img class=ic src=hd/e/lock.svg>":rv?`<img src="hd/kp11.png">`:k}${n?`<i>${n}</i>`:""}</div>`; }).join("")}</div>
       <div class="zinfo">${z==="kp"||z==="v"?`<b>${curKp()===KP_RIVER?"Sông nước":"KP"+curKp()}: giá bán +${Math.round((kpBonus(curKp())-1)*100)}%</b><span>${nx?`${nx===KP_RIVER?"Phố Sông Nước":"KP"+nx} mở ở cấp ${kpReq(nx)}`:"Đã mở hết khu phố"}</span>`:z==="lot"?"<b>Bãi giữ xe</b><span>Bấm vào khách để nhận, trả xe</span>":z==="farm"?"<b>Trang trại</b><span>Trồng cây, nuôi thú</span>":z==="cafe"?`<b>Quán cafe</b><span>Hôm nay: ${mgToday().n}</span>`:z==="room"?"<b>Trong nhà</b><span>Bấm Bày đồ để trang trí</span>":z==="home"?"<b>Khu nhà</b><span>Xây nhà, thu tiền thuê</span>":"<b>Chợ đầu mối</b><span>Bấm vào sạp để nhập hàng</span>"}</div>
-      <div class="zones"><div class="z ${z==="home"||z==="room"||z==="lot"?"on":""}" data-z="home"><img src="hd/ui8.png"><b>Khu nhà</b><i class="dot" id="zhome">$</i></div><div class="z ${z==="farm"?"on":""}" data-z="farm"><img src="hd/uif.png"><b>Trang trại</b><i class="dot" id="zfarm">!</i></div><div class="z ${z==="cafe"?"on":""}" data-z="cafe"><img src="hd/uicf.png"><b>Quán cafe</b><i class="dot" id="zcafe">!</i></div><div class="z ${z==="market"?"on":""}" data-z="market"><img src="hd/ui1.png"><b>Chợ đầu mối</b></div></div>`;
-    $("kp").querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{ sndInit(); if(visit) goHome(); sfx("pop"); setZone(b.dataset.z); });
+      <div class="zones"><div class="z ${z==="home"||z==="room"||z==="lot"?"on":""}" data-z="home"><img src="hd/ui8.png"><b>Khu nhà</b><i class="dot" id="zhome">$</i></div><div class="z ${z==="farm"?"on":""}" data-z="farm"><img src="hd/uif.png"><b>Trang trại</b><i class="dot" id="zfarm">!</i></div><div class="z ${z==="cafe"?"on":""}" data-z="cafe"><img src="hd/uicf.png"><b>Quán cafe</b><i class="dot" id="zcafe">!</i></div><div class="z ${z==="market"?"on":""}" data-z="market"><img src="hd/ui1.png"><b>Chợ đầu mối</b></div><div class="z zf" id="zfr"><img src="hd/ui2.png"><b>Bạn bè</b></div></div>`;
+    $("kp").querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{ sndInit(); if(visit) goHome(); sfx("pop"); setZone(b.dataset.z); }); $("zfr").onclick=()=>{ sndInit(); sfx("pop"); busModal(); };
     $("kp").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{ sndInit(); const k=+b.dataset.k; if(S.lvl<kpReq(k)){ toast(`KP${k} mở ở cấp ${kpReq(k)}`); return; } if(visit) goHome(); S.kp=k; for(const q in stand) if(q[0]==="s") delete stand[q]; sfx("pop"); setZone("kp"); });
   }
-  renderHome(); updateBadges(); rideBtn(); lotBar(); { const b=$("petbtn"), sh=!visit&&zone!=="room"; b.style.display=sh?"block":"none"; b.style.left="16px"; const k=S.pet||""; if(b.dataset.k!==k+(S.pet&&S.pets[k].f<=10)){ b.dataset.k=k+(S.pet&&S.pets[k].f<=10); b.innerHTML=`<img src="${S.pet?petUrl(S.pet):"hd/mpet.svg"}"><span>Thú cưng</span>${S.pet&&S.pets[k].f<=10?`<i class="dot" style="display:block">!</i>`:""}`; } }
+  renderHome(); updateBadges(); rideBtn(); lotBar(); { $("petbtn").style.display="none"; const im=document.querySelector('#menu [data-mi="2"] img'), u=S.pet?petUrl(S.pet):"hd/mpet.svg"; if(im&&im.getAttribute("src")!==u) im.src=u; badge("bp",(S.pet&&S.pets[S.pet].f<=10)||walkReady()?"!":0); }
 }
 setInterval(()=>{ if(S && !modalOpen()) hudUpdate(); }, 1000);
 
@@ -386,12 +391,12 @@ const sw = (id,v) => `<div class="sw ${v?"on":""}" id="${id}"><i></i></div>`;
 function setModal(){
   const IC=n=>`<img class=ic src=hd/e/${n}.svg>`, set=()=>{ cfgSave(); cfgApply(); setModal(); };
   const row=(i,n,s,own)=>{ const on=CFG.m===i, now=CFG.m==="all"&&TRACKS[trk].id===i&&CFG.mus; return `<div class="mrow ${on?"on":""}" data-m="${i}"><span class="mp">${IC(on?"check":"play")}</span><div><b>${esc(n)}</b>${s||now?`<small>${now?"Đang phát":s}</small>`:""}</div>${own?`<div class="mdel" data-d="${i}">Xóa</div>`:""}</div>`; };
-  openModal("Cài đặt","caidat",`<div class="sets"><div class="srow"><b>Tài khoản</b><div class="btn ${acct?"green":"blue"} s" id="sacc">${acct?esc(acct.name):"Đăng nhập để lưu game"}</div></div><div class="srow"><b>Toàn màn hình</b>${sw("sfull",!!document.fullscreenElement)}</div><div class="srow"><b>Nhạc nền</b><input type="range" id="mv" min="0" max="100" value="${Math.round(CFG.mv*100)}" aria-label="Âm lượng nhạc" ${CFG.mus?"":"disabled"}>${sw("smus",CFG.mus)}</div><div class="srow"><b>Hiệu ứng âm thanh</b>${sw("ssfx",CFG.sfx)}</div></div>
+  openModal("Cài đặt","caidat",`<div class="sets"><div class="srow"><b>Tài khoản</b><div class="btn ${acct?"green":"blue"} s" id="sacc">${acct?esc(acct.name):"Đăng nhập để lưu game"}</div></div><div class="srow"><b>Nhật ký</b><div class="btn blue s" id="slog">Xem nhật ký</div></div><div class="srow"><b>Toàn màn hình</b>${sw("sfull",!!document.fullscreenElement)}</div><div class="srow"><b>Nhạc nền</b><input type="range" id="mv" min="0" max="100" value="${Math.round(CFG.mv*100)}" aria-label="Âm lượng nhạc" ${CFG.mus?"":"disabled"}>${sw("smus",CFG.mus)}</div><div class="srow"><b>Hiệu ứng âm thanh</b>${sw("ssfx",CFG.sfx)}</div></div>
     <div class="mhd"><b>Chọn nhạc nền</b><div class="btn blue s" id="madd">Thêm nhạc từ máy</div><input type="file" id="mf" accept="audio/*" hidden></div>
     <div class="mlist">${row("all","Phát lần lượt tất cả",TRACKS.length+" bài")}${TRACKS.map(t=>row(t.id,t.n,t.s,t.own)).join("")}</div>
     <div class="acts mid"><div class="lnk" id="sreset">Xóa và chơi lại từ đầu</div></div>`,{cls:"w700"});
   on("#sreset",b=>{ if(!b.dataset.sure){ b.dataset.sure=1; b.textContent="Bấm lần nữa: xóa hết tiến trình và chơi lại"; return; } S=null; localStorage.removeItem(SAVE); location.reload(); });
-  on("#sacc",()=>{ closeModal(); accModal(); });
+  on("#sacc",()=>{ closeModal(); accModal(); }); on("#slog",()=>{ closeModal(); logModal(); });
   on("#sfull",()=>{ const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); Promise.resolve(p).then(()=>setTimeout(setModal,150)).catch(()=>toast("Trình duyệt không cho mở toàn màn hình, bấm F11 nhé")); });
   on("#smus",()=>{ CFG.mus=!CFG.mus; set(); }); on("#ssfx",()=>{ CFG.sfx=!CFG.sfx; set(); });
   $("mv").oninput=e=>{ CFG.mv=e.target.value/100; BGM.volume=CFG.mv; cfgSave(); };

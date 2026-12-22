@@ -23,11 +23,11 @@ const bossTier = k => Math.min(BT.length-1, bSel[k] || Math.min(BT.length-1, bos
 // ---- Luật đánh (tách riêng để thử cân bằng)
 const SK = {hit:["<img class=ic src=hd/e/hit.svg>","Đánh",0], big:["<img class=ic src=hd/e/big.svg>","Cú đấm thép",3], dodge:["<img class=ic src=hd/e/dodge.svg>","Né rồi phản đòn",3], heal:["<img class=ic src=hd/e/heal.svg>","Gọi bà con",4]};
 const softN = (x,max,half) => max*x/(x+half);
-function fightNew(P,B,st,t=1){ const H=Math.round(P*(1+wpX("mau"))); return {P,B,st,t,me:H,mm:H,bo:Math.round(B*1.3),bm:Math.round(B*1.3),cd:{big:0,dodge:0,heal:0},turn:0,charge:false,healed:false}; }
+function fightNew(P,B,st,t=1){ const H=Math.round(P*(1+wpX("mau"))); return {P,B,st,t,pa:typeof petAtk==="function"?petAtk():0,me:H,mm:H,bo:Math.round(B*1.3),bm:Math.round(B*1.3),cd:{big:0,dodge:0,heal:0},turn:0,charge:false,healed:false}; }
 function fightAct(f,k,R=Math.random){
   const o={k}, v=()=>0.85+R()*0.3; let mul={hit:1,big:1.5+softN(f.st.khoe,0.6,50),dodge:0.8,heal:0}[k];
   for(const c in f.cd) if(f.cd[c]>0) f.cd[c]--; if(SK[k][2]) f.cd[k]=SK[k][2];
-  if(mul){ o.crit=R()<0.1+wpX("cm"); o.dmg=Math.round(f.P*0.17*mul*v()*(o.crit?1.6:1)); f.bo=Math.max(0,f.bo-o.dmg); }
+  if(mul){ o.crit=R()<0.1+wpX("cm"); o.dmg=Math.round(f.P*0.17*mul*v()*(o.crit?1.6:1)*(1+(f.pa||0))); f.bo=Math.max(0,f.bo-o.dmg); }
   if(k==="heal"){ o.heal=Math.round(Math.min(f.mm-f.me, f.mm*(0.24+softN(f.st.dep,0.2,50)))); f.me+=o.heal; }
   if(f.bo<=0){ o.win=true; return o; }
   if(f.t>=4 && !f.healed && f.bo<f.bm*0.5){ f.healed=true; o.bheal=Math.round(f.bm*0.22); f.bo=Math.min(f.bm,f.bo+o.bheal); }
@@ -105,7 +105,7 @@ function bossFight(k){
   }
   function done(win){
     const me=$("dme"), bo=$("dth"); bo.classList.remove("gong"); at(me,0); at(bo,0); battleStop(); let h;
-    if(win){ const L=S.lvl, M=BT[T].m, m=Math.round((again?0.25:1)*M*(60000*k+k*k*22000)/1000)*1000, x=Math.round(((again?15:60)+k*(again?4:20))*Math.sqrt(M)), c=T>=2?3:again?(k<=5?1:2):(k<=4?2:3), cn=again?1:T>=2?T-1:1;
+    if(win){ const L=S.lvl, M=BT[T].m, m=rwd(Math.round((again?0.25:1)*M*(60000*k+k*k*22000)/1000)*1000,(again?1:3)*M), x=Math.round(((again?15:60)+k*(again?4:20))*Math.sqrt(M)), c=T>=2?3:again?(k<=5?1:2):(k<=4?2:3), cn=again?1:T>=2?T-1:1;
       S.boss[k]=(S.boss[k]||0)+1; S.bossT=S.bossT||{}; S.bossT[k]=Math.max(bossTop(k),T); delete bSel[k]; S.bossDay[k]=dayKey(); S.thug++; addMoney(m); gainXp(x); S.chest[c]+=cn; flash(); if(!BOSS_ART.includes(k)) bo.firstChild.src="hd/thugcry.png"; bsPose(bo,"stance"); bo.classList.remove("b-stance"); bo.classList.add("flee"); myPose(me,"win"); fsfx("gong"); sfx("lvl"); burst($("duel"),28,"","60%","45%"); say("Thua rồi, khu này của đại ca!");
       addLog(`Hạ trùm <b>${b.n}</b> (${BT[T].n}) ở KP${k}, nhận ${fmt(m)} và ${cn} ${CHEST[c].n}`);
       h=`<div class="dres good"><b>${again?"LẠI THẮNG!":T>1?`HẠ ${BT[T].n.toUpperCase()}!`:`KP${k} LÀ CỦA BẠN!`}</b><span>+${fmt(m)} · +${x} KN · ${cn} ${CHEST[c].n}${again||T>1?"":" · giá bán +5%"}${!again&&T<BT.length-1?` · mở độ khó ${BT[T+1].n}`:""}</span></div><img class="dch" src="hd/ch${c}.png"><div class="btn big green" id="bch"><b>Mở ${CHEST[c].n}</b></div><div class="btn big gray" id="bx"><b>Để sau</b></div>`; chestSel=c; }

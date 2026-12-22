@@ -8,12 +8,12 @@ const EST = [
   {id:"bt",   n:"Biệt thự hồ bơi",  cost:150000000, inc:145000, cap:60,  lv:18, d:"Sang trọng, khách thuê xếp hàng"},
   {id:"cc",   n:"Chung cư mini",    cost:400000000, inc:360000, cap:100, lv:24, d:"Cả tòa căn hộ là của bạn"},
 ];
-const EST_MAX = 5, estLv = i => (S.est&&S.est[EST[i].id])||0, estN = () => EST.filter((e,i)=>estLv(i)>0).length;
+const EST_MAX = 8, estLv = i => (S.est&&S.est[EST[i].id])||0, estN = () => EST.filter((e,i)=>estLv(i)>0).length;
 const estIncAt = (i,l) => Math.round(EST[i].inc*(1+0.4*(l-1))), estCapAt = (i,l) => Math.round(EST[i].cap*(1+0.2*(l-1)));
 const estInc = () => EST.reduce((a,e,i)=>a+(estLv(i)?estIncAt(i,estLv(i)):0),0), estCap = () => EST.reduce((a,e,i)=>a+(estLv(i)?estCapAt(i,estLv(i)):0),0);
-const estUp = i => Math.round(EST[i].cost*0.3*estLv(i)/100000)*100000;
+const estUp = i => Math.round(EST[i].cost*0.35*Math.pow(estLv(i),1.5)/100000)*100000;
 // nhà đang ở: nâng sao
-const HST_MAX = 5, hst = () => S.house.st||1, hstMul = () => 1+0.25*(hst()-1), hstUp = () => Math.max(500000,Math.round(HOUSE[S.house.lvl-1].cost*0.5*hst()/100000)*100000);
+const HST_MAX = 5, hst = () => S.house.st||1, hstMul = () => 1+0.25*(hst()-1), hstUp = () => Math.max(500000,Math.round(HOUSE[S.house.lvl-1].cost*0.5*Math.pow(hst(),1.5)/100000)*100000);
 const roomMax = () => ROOM_MAX[S.house.lvl]+3*(hst()-1);
 const estIm = (i,l) => { const b=IMG[`en${i+1}b`], a=IMG[`en${i+1}`]; return l>=3&&b&&b.naturalWidth?b:a&&a.naturalWidth?a:IMG["ho"+Math.min(4,2+(i>>1))]; };
 const estUrl = (i,l) => estIm(i,l).src;
@@ -73,7 +73,7 @@ function houseHtml(){
     const e=EST[hsel], l=estLv(hsel), c=l?estUp(hsel):e.cost, lock=!l&&S.lvl<e.lv, mx=l>=EST_MAX;
     const ln=(t,f)=>`<div class="dl"><span>${t}</span><b>${f(l||1)}${l&&!mx?` <em>➜ ${f(l+1)}</em>`:""}</b></div>`;
     return tabs+`<div class="ests">${EST.map((q,i)=>{ const v=estLv(i); return `<div class="${i===hsel?"on":""} ${v?"own":S.lvl<q.lv?"lk":""}" data-he="${i}" title="${q.n}"><img src="${estUrl(i,v||1)}">${v?`<i>${v}★</i>`:S.lvl<q.lv?`<i class="lv">Cấp ${q.lv}</i>`:""}</div>`; }).join("")}</div>
-      <div class="estd"><div class="eh"><b>${e.n}</b>${l?stars(l):""}</div><small>${e.d}</small>${ln("Tiền thuê",q=>fmt(estIncAt(hsel,q))+"/phút")}${ln("Kho thêm",q=>"+"+estCapAt(hsel,q)+" chỗ")}
+      <div class="estd"><div class="eh"><b>${e.n}</b>${l?stars(l,EST_MAX):""}</div><small>${e.d}</small>${ln("Tiền thuê",q=>fmt(estIncAt(hsel,q))+"/phút")}${ln("Kho thêm",q=>"+"+estCapAt(hsel,q)+" chỗ")}
       ${mx?`<div class="btn gray" disabled>Đã nâng tối đa</div>`:`<div class="btn ${l?"":"green"}" data-eb ${lock||S.money<c?"disabled":""}>${lock?`Mở bán ở cấp ${e.lv}`:(l?"Nâng cấp nhà ":"Mua nhà ")+fmt(c)}</div>`}${lock||mx?"":moneyLeft(c)}</div>${rent}`;
   }
   const lv=S.house.lvl, nx=HOUSE[lv], st=hst(), su=lv>=2?hstUp():0;

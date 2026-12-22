@@ -66,8 +66,8 @@ function cafeDown(p){
   player.tx = Math.max(left()+60, Math.min(right()-60, p.x)); player.ty = Math.max(WALK_Y0+28, Math.min(WALK_Y1, p.y));
 }
 function drinkModal(){
-  const on = cfOn();
-  openModal("Quầy cafe","uicf",`<div class="note top">Mỗi ly có hiệu ứng trong ${CF_MIN} phút (ly mới thay ly cũ) và tặng thêm 1 lượt mini game trong ngày (tối đa ${MG_XTRA} lượt).${on?` Đang uống <b>${on.n}</b>, còn ${Math.ceil((S.cf.u-Date.now())/60e3)} phút.`:""}</div>
+  const cur = cfOn();
+  openModal("Quầy cafe","uicf",`<div class="note top">Mỗi ly có hiệu ứng trong ${CF_MIN} phút (ly mới thay ly cũ) và tặng thêm 1 lượt mini game trong ngày (tối đa ${MG_XTRA} lượt).${cur?` Đang uống <b>${cur.n}</b>, còn ${Math.ceil((S.cf.u-Date.now())/60e3)} phút.`:""}</div>
     <div class="grid g4">${DRINK.map((d,i)=>`<div class="card"><div class="pic"><img src="hd/cf/${d.k}.png" onerror="this.style.visibility='hidden'"></div><div class="cn">${d.n}</div><small class="cd">${d.d}</small><div class="btn ${S.money>=drinkP(d)?"green":"gray"}" data-dr="${i}">${fmt(drinkP(d))}</div></div>`).join("")}</div>`,{cls:"w800"});
   on("[data-dr]",b=>{ const d = DRINK[+b.dataset.dr], p = drinkP(d); if(S.money<p) return toast("Không đủ tiền");
     S.money -= p; S.cf.k = d.k; S.cf.u = Date.now()+CF_MIN*60e3; const sl = RK_SLOT(); if(S.cf.xs!==sl){ S.cf.xs = sl; S.cf.x = 0; } if(S.cf.x<MG_XTRA) S.cf.x++;

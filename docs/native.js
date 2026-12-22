@@ -6,7 +6,7 @@
   const C = window.Capacitor;
   if(!C || !C.isNativePlatform || !C.isNativePlatform()) return;
   const UPD = "https://raw.githubusercontent.com/lcltaro999-byte/hang-rong/main/version.json";
-  const reg = n => C.registerPlugin(n);
+  const reg = n => (C.Plugins && C.Plugins[n]) || (C.registerPlugin && C.registerPlugin(n));   // app không dùng bộ đóng gói: lấy plugin từ Capacitor.Plugins
   const Upd = reg("CapacitorUpdater"), Apk = reg("ApkUpdater"), AppP = reg("App"), GAuth = reg("NativeGoogleAuth");
   let build = 0, busy = false, readyWeb = null, apkGot = null, apkLater = 0, apkDl = false;
 
@@ -93,8 +93,8 @@
       if(s && s.v === window.HR_VER){ localStorage.removeItem("hangrong_app_notes"); setTimeout(() => dlg(`<h3>Có gì mới · bản ${esc(s.v)}</h3>${notes(s.n)}Tiền và đồ của bạn được giữ nguyên.`, [{ t: "Vào chơi" }]), 2500); } }catch(e){}
     setTimeout(check, 5000); setInterval(check, 30 * 60 * 1000);
   })();
-  AppP.addListener("resume", () => { if(apkGot && document.getElementById("hrup")) install(apkGot); else check(); });
-  AppP.addListener("pause", saveNow);
+  AppP.addListener("resume", () => { try{ audioHide(false); }catch(e){} if(apkGot && document.getElementById("hrup")) install(apkGot); else check(); });
+  AppP.addListener("pause", () => { saveNow(); try{ audioHide(true); }catch(e){} });
   AppP.addListener("backButton", () => {
     if(document.getElementById("hrup")){ close(); return; }
     if(typeof modalOpen === "function" && modalOpen()){ const b = document.getElementById("box"); if(!(b && b.dataset.lock === "1")) closeModal(); return; }

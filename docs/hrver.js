@@ -1,1 +1,1 @@
-window.HR_VER="1.0.0";window.HR_NOTES=["Bản đầu tiên của Phố Hàng Rong trên điện thoại","Giao diện to rõ cho màn hình điện thoại, tự cập nhật dưới nền"];
+window.HR_VER="1.1.0";window.HR_NOTES=["Sửa lỗi chữ có dấu trên điện thoại, tắt nhạc khi thoát ra","Nút gom theo nhóm, bảng gọn vừa màn hình","Thú cưng: đi dạo tìm quà, cùng đánh trùm, kỹ năng thứ hai, đồ cho thú","Cân bằng tiền: nâng cấp đắt dần, thưởng theo thu nhập, nhà cho thuê lên 8 sao","Bảng xếp hạng mượt hơn"];

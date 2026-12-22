@@ -67,7 +67,7 @@ const VEH = [
 ].slice(0,5+HAVE.veh);
 const VEH_MAX = 5, vlv = i => (S.vlv&&S.vlv[i])||1;
 function vst(i=S.veh, l=vlv(i)){ const v=VEH[i], u=l-1; return {cap:Math.round(v.cap*(1+0.1*u)), speed:Math.round(v.speed*(1+0.025*u)), hut:v.hut+u, si:v.si+u*0.5}; }
-const vehUp = i => Math.round(VEH[i].cost*0.2*vlv(i)/10000)*10000;
+const vehUp = i => Math.round(VEH[i].cost*0.25*Math.pow(vlv(i),1.6)/10000)*10000;
 const FRIENDS = [
   {n:"Hà Tôn", c:2, lv:12}, {n:"Pine", c:3, lv:20}, {n:"Il Tu", c:4, lv:8},
   {n:"Đỗ Đạt", c:0, lv:15}, {n:"Tấm", c:5, lv:6}, {n:"Nguyên", c:1, lv:25},
@@ -113,8 +113,8 @@ const STS = [["<img class=ic src=hd/e/moi.svg>","Thu hút",v=>`+${v}%`,60],["<im
 const stallSt = (t,lv=1,b=1) => [Math.round(STALLS[t].s[0]*(1+0.2*(lv-1)))+BAC[b].k, STALLS[t].s[1]+8*(lv-1)+BAC[b].g, Math.round(STALLS[t].s[2]*(1+0.2*(lv-1)))+BAC[b].m];
 const STAFF_FEE = 0.1, STAFF_MAX = 5, STALL_MAX = 5;
 const hireCost = k => 60000 + (k-1)*60000;
-const staffUp = (k,st) => Math.round(90000*st.lv*(1+(k-1)*0.3)/1000)*1000;
-const stallUp = s => Math.round(STALLS[s.t].cost*(0.8+0.9*(s.lv||1))/1000)*1000;
+const staffUp = (k,st) => Math.round(90000*Math.pow(st.lv,1.4)*(1+(k-1)*0.3)/1000)*1000;
+const stallUp = (s,k=S.kp) => Math.round(STALLS[s.t].cost*(0.8+0.9*(s.lv||1))*(1+0.3*(k-1))/1000)*1000;   // khu phố càng xa càng đắt
 // Điểm danh 7 ngày
 const DAILY = [{m:50000},{m:80000},{m:120000,ch:1},{m:160000,pt:1},{m:220000,ch:2},{m:300000},{m:600000,pt:3,ch:3}];
 // Thành tựu
@@ -190,7 +190,10 @@ const cfgSave = () => { try{ localStorage.setItem(CFGK, JSON.stringify(CFG)); }c
 const TRACKS = [{id:"b1",n:"Nhạc nền 1",s:"Bài bạn gửi",u:"audio/bgm.mp3"},{id:"b2",n:"Nhạc nền 2",u:"audio/bgm2.mp3"},{id:"b3",n:"Nhạc nền 3",u:"audio/bgm3.mp3"}];
 let trk = Math.max(0,TRACKS.findIndex(t=>t.id===CFG.m));
 const BGM = new Audio(TRACKS[trk].u); BGM.volume = CFG.mv;
-const bgmPlay = () => { if(CFG.mus&&SND.musicOn&&!BTL.on) BGM.play().catch(()=>{}); };
+let bgHide = false;      // đang thoát ra ngoài (đa nhiệm, tắt màn hình): im lặng hết
+const bgmPlay = () => { if(CFG.mus&&SND.musicOn&&!BTL.on&&!bgHide) BGM.play().catch(()=>{}); };
+function audioHide(h){ bgHide=h; if(h){ BGM.pause(); try{ SND.ctx&&SND.ctx.suspend(); }catch(e){} } else { try{ SND.ctx&&SND.ctx.resume(); }catch(e){} bgmPlay(); } }
+document.addEventListener("visibilitychange",()=>audioHide(document.hidden)); addEventListener("pagehide",()=>audioHide(true)); addEventListener("pageshow",()=>{ if(!document.hidden) audioHide(false); });
 function bgmSet(i){ trk=i; BGM.src=TRACKS[i].u; bgmPlay(); }
 BGM.onended = ()=>bgmSet(CFG.m==="all"?(trk+1)%TRACKS.length:trk);
 BGM.onerror = ()=>{ if(!TRACKS[trk].own) return; toast("Không phát được bài này, đổi sang bài khác"); CFG.m="all"; cfgSave(); bgmSet(0); };
@@ -248,16 +251,19 @@ const depBonus = () => soft(stat("dep"), 0.35, 35);
 const isHot = g => S.hot && S.hot.g===g;
 const staffCount = () => Object.values(S.staff).flat().filter(Boolean).length;
 const buyPrice = i => Math.round(GOODS[i].p*0.55*S.mk[i]*(1-vst().si/100)/100)*100;
+// cân bằng: các phần thưởng giá cộng dồn quá gấp 1,8 lần thì phần vượt chỉ tính 55% (tránh lạm phát cuối game)
+const softMul = m => m<=1.8 ? m : 1.8+(m-1.8)*0.55;
 function sellPrice(g, k, s, st){
-  let p = GOODS[g].p*1.45*khonBonus()*kpBonus(k)*S.dem[g];
+  let m = khonBonus()*kpBonus(k)*(1+cfB("gia"))*(1+titleB()+petB("gia"));
+  if(s) m *= 1+stallSt(s.t,s.lv||1,s.b||1)[1]/100;
+  if(st) m *= (st.sk==="tay"?1.08:1)*(1+sts(st,"kheo")*0.004);
+  let p = GOODS[g].p*1.45*S.dem[g]*softMul(m);
   if(isHot(g)) p *= 1.5;
-  p *= 1+cfB("gia");
-  if(s) p *= 1+stallSt(s.t,s.lv||1,s.b||1)[1]/100;
-  if(st) p *= (st.sk==="tay"?1.08:1)*(1+sts(st,"kheo")*0.004);
   if(rush>0 && k===S.kp) p *= 1.3;
-  p *= 1+titleB()+petB("gia");
   return Math.round(p/100)*100;
 }
+// phần thưởng tiền: ít nhất bằng vài phút thu nhập hiện tại, để cấp cao vẫn có giá trị
+const rwd = (m, min) => Math.max(m, Math.round((S.ipm||0)*min/1000)*1000);
 const speedMul = () => 1 + wearSpd() + cfB("spd");
 const invCount = () => Object.values(S.inv).reduce((a,b)=>a+b,0);
 const kpReq = k => (k-1)*2+1;

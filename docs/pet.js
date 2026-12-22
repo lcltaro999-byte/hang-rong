@@ -10,7 +10,27 @@ const PETS = [
   {id:"heo",  n:"Heo đất hồng", p:6000000, ear:"heo", tail:"heo", b:"#ffb0c4", d:"#e47d99", l:"#ffd3de", i:"#e47d99", eye:"#4a2a12", pig:1, sk:"thue", d1:"Tăng tiền thuê nhà và bãi xe", v:l=>5+l*2, u:"%", say:["Ụt ịt","Ịt ịt!"]},
 ];
 const PET_MAX = 10, petOf = id => PETS.find(p=>p.id===id), petNeed = l => 40*l;
-const petB = sk => { const P=S.pet&&petOf(S.pet), q=P&&S.pets[S.pet]; return q && P.sk===sk && q.f>10 ? P.v(q.l)/100 : 0; };
+// ---- kỹ năng thứ hai (mở ở cấp 5, bằng nửa sức kỹ năng chính của loài có kỹ năng đó) và đồ cho thú
+const SKILL2N = {khach:"Kéo thêm khách", kn:"Thêm kinh nghiệm", nhat:"Nhặt tiền rơi nhiều hơn", thue:"Tăng tiền thuê nhà, bãi xe", trom:"Đuổi kẻ trộm", gia:"Bán được giá hơn"};
+const SK2 = {miu:"khach", vang:"kn", muop:"nhat", tho:"thue", corgi:"trom", heo:"gia"}, SK2_LV = 5;
+const PACC = [null,
+  {n:"Nơ hồng", p:2e6, b:10}, {n:"Khăn quàng đỏ", p:1e7, b:20}, {n:"Nón lá mini", p:4e7, b:30},
+  {n:"Kính râm", p:1.5e8, b:45}, {n:"Áo len", p:5e8, b:60}, {n:"Vương miện vàng", p:2e9, b:80}];
+const paOf = id => { const a=S.pa&&S.pa.on&&S.pa.on[id]; return a&&PACC[a]?a:0; };
+const paB = id => paOf(id) ? PACC[paOf(id)].b/100 : 0;
+const skOwner = sk => PETS.find(x=>x.sk===sk);
+const petSkV = (id, sk, l) => { const P=petOf(id); let v=0; if(P.sk===sk) v+=P.v(l); if(l>=SK2_LV && SK2[id]===sk) v+=skOwner(sk).v(l)*0.5; return v*(1+paB(id)); };
+const petB = sk => { const q=S.pet&&S.pets[S.pet]; return q && q.f>10 && !q.w ? petSkV(S.pet,sk,q.l)/100 : 0; };
+const petAtk = () => { const q=S&&S.pet&&S.pets[S.pet]; return q && q.f>10 && !q.w ? (3+q.l*1.2)*(1+paB(S.pet))/100 : 0; };   // cùng đánh trùm
+// ---- đi dạo tìm quà
+const WALK_MS = 30*60000, WALK_FOOD = 25;
+const walkDone = q => q && q.w && Date.now()>=q.w;
+const walkReady = () => Object.values(S.pets||{}).some(walkDone);
+function walkGo(id){ const q=S.pets[id]; if(!q||q.w||q.f<WALK_FOOD+5) return; q.f-=WALK_FOOD; q.w=Date.now()+WALK_MS; if(S.pet===id){ S.pet=null; petReset(); } sfx("pop"); save(); }
+function walkTake(id){ const q=S.pets[id]; if(!walkDone(q)) return null; delete q.w; const l=q.l, R=Math.random;
+  const r={m:rwd(Math.round(150000*l/1000)*1000, 3+l*0.3), da:2+Math.floor(R()*(l+1)), bn:1+Math.floor(R()*(l/2+1)), ch:R()<(l>=5?0.12:0)?2:R()<0.3?1:0};
+  addMoney(r.m); crMig(S); S.mat.da+=r.da; S.mat.bn+=r.bn; if(r.ch) S.chest[r.ch]++;
+  const old=S.pet; S.pet=id; petExp(20); S.pet=old; sfx("cash"); addLog(`<b>${q.n}</b> đi dạo về, mang theo ${fmt(r.m)}`); save(); return r; }
 let pet = null, drops = [], dropT = 12;
 
 // ---- Vẽ thú: chân tại (0,0), mặt quay phải. Hình vẽ tay, dáng đi 8 khung xếp hàng ngang
@@ -24,7 +44,7 @@ function petDraw(c, P, o){
 const petUrl = (id, pose="sit") => `hd/pt/${id}_${pose}.png`;
 
 // ---- Đi theo chủ, nhặt tiền rơi
-function petReset(){ drops=[]; dropT=rnd(8,16); pet = S.pet ? {x:player.x-70, y:player.y+4, vx:0, vy:0, face:1, ph:0, idle:0, happy:0, say:null, sayT:0, go:null} : null; }
+function petReset(){ drops=[]; dropT=rnd(8,16); if(S.pet&&S.pets[S.pet]&&S.pets[S.pet].w) S.pet=null; pet = S.pet ? {x:player.x-70, y:player.y+4, vx:0, vy:0, face:1, ph:0, idle:0, happy:0, say:null, sayT:0, go:null} : null; }
 const dropZone = () => !visit && (zone==="kp"||zone==="market"||zone==="home"||zone==="lot");
 function petStep(dt){
   if(dropZone()){ dropT-=dt; if(dropT<=0 && drops.length<3){ dropT=rnd(22,42); const y=zone==="lot"?rnd(785,822):rnd(WALK_Y0+45,WALK_Y1); drops.push({x:rnd(left()+170,right()-170), y, v:Math.round((1500+S.lvl*600)*rnd(0.7,1.4)/500)*500, t:0, r:rnd(0,6)}); } }
@@ -59,18 +79,30 @@ const petHit = p => pet && Math.abs(p.x-pet.x)<36 && p.y>pet.y-78 && p.y<pet.y+6
 let psel = null;
 function petStroke(){ const w=Math.ceil((( S.petT||0)+120000-Date.now())/1000); if(pet) pet.happy=2; sfx("pop"); if(w>0) return false; S.petT=Date.now(); petExp(6); return true; }
 function petModal(){
+  S.pa=S.pa||{own:[],on:{}};
   if(!psel) psel=S.pet||"miu"; const P=petOf(psel), q=S.pets[psel], on1=S.pet===psel, l=q?q.l:1, w=Math.ceil(((S.petT||0)+120000-Date.now())/1000);
   openModal("Thú cưng","mpet",`<div class="pet"><div class="pl">${PETS.map(x=>{ const o=S.pets[x.id]; return `<div class="pc ${x.id===psel?"sel":""} ${o?"":"no"}" data-p="${x.id}"><img src="${petUrl(x.id)}"><b>${o?o.n:x.n}</b><small>${o?`Cấp ${o.l}${S.pet===x.id?" · đi theo":""}`:fmt(x.p)}</small></div>`; }).join("")}</div>
     <div class="pr"><div class="pstage"><img class="${on1?"bob":""}" src="${petUrl(psel,on1?"sit":"sit")}"><b>${q?q.n:P.n}</b>${q?`<span class="lv">Cấp ${q.l}/${PET_MAX}</span>`:""}</div>
       <div class="pinfo"><div class="pskill"><b>${P.d1}</b><span>+${String(P.v(l)).replace(".",",")}${P.u}${l<PET_MAX?` <em>(cấp ${l+1}: +${String(P.v(l+1)).replace(".",",")}${P.u})</em>`:""}</span></div>
       ${q?`<div class="pb"><span>Kinh nghiệm</span>${bar(q.l>=PET_MAX?1:q.x/petNeed(q.l),"or")}<b>${q.l>=PET_MAX?"Tối đa":Math.floor(q.x)+"/"+petNeed(q.l)}</b></div><div class="pb"><span>No bụng</span>${bar(q.f/100)}<b>${Math.round(q.f)}%</b></div>${q.f<=10?`<small class="warn">Đang đói nên chưa giúp được gì, cho ăn nhé!</small>`:""}
       <div class="pacts"><div class="btn" id="pf1" ${q.f>=99||S.money<10000?"disabled":""}>Cho ăn (${fmt(10000)})</div><div class="btn" id="pf2" ${q.f>=99||S.money<50000?"disabled":""}>Bữa ngon (${fmt(50000)})</div>${on1?`<div class="btn blue" id="ps" ${w>0?"disabled":""}>${w>0?`Vuốt ve sau ${w}s`:"Vuốt ve"}</div>`:""}</div>
-      <div class="pacts"><div class="btn ${on1?"gray":"green"}" id="pg">${on1?"Cho ở nhà":"Dắt đi theo"}</div><input id="pn" maxlength="12" value="${q.n.replace(/["<>&]/g,"")}"><div class="btn gray" id="pnb">Đổi tên</div></div>`
+      <div class="pacts"><div class="btn ${on1?"gray":"green"}" id="pg" ${q.w?"disabled":""}>${on1?"Cho ở nhà":"Dắt đi theo"}</div><input id="pn" maxlength="12" value="${q.n.replace(/["<>&]/g,"")}"><div class="btn gray" id="pnb">Đổi tên</div></div>
+      <div class="pex"><div class="pxb"><b>Đi dạo tìm quà</b><small>${q.w?(walkDone(q)?"Bé đã về, có quà nè!":`Đang đi dạo, về sau ${Math.ceil((q.w-Date.now())/60000)} phút`):`30 phút, tốn ${WALK_FOOD}% no bụng. Mang về tiền, đá mài, bụi ngọc, có khi cả hòm quà`}</small></div>${q.w?`<div class="btn ${walkDone(q)?"green":"gray"}" id="pwt" ${walkDone(q)?"":"disabled"}>Nhận quà</div>`:`<div class="btn blue" id="pwk" ${q.f<WALK_FOOD+5?"disabled":""}>Cho đi dạo</div>`}</div>
+      <div class="pex"><div class="pxb"><b>Cùng đánh trùm</b><small>${on1&&!q.w?`Đang đi theo: sát thương +${(petAtk()*100).toFixed(1).replace(".",",")}%`:"Dắt bé đi theo để bé phụ đánh trùm"}</small></div></div>
+      <div class="pex"><div class="pxb"><b>Kỹ năng thứ hai</b><small>${SKILL2N[SK2[psel]]}: ${q.l>=SK2_LV?`+${String(+(skOwner(SK2[psel]).v(q.l)*0.5*(1+paB(psel))).toFixed(1)).replace(".",",")}%`:`mở ở cấp ${SK2_LV}`}</small></div></div>
+      <div class="sect">Đồ cho thú <small>(mặc vào tăng sức các kỹ năng)</small></div><div class="paccs">${PACC.map((x,i)=>{ if(!x) return ""; const own=S.pa.own.includes(i), wr=Object.keys(S.pa.on).find(k=>S.pa.on[k]===i), me=paOf(psel)===i;
+        return `<div class="pa ${me?"on":""} ${own?"":"no"}" data-pa="${i}" title="${x.n}"><img src="hd/pa/${i}.png"><b>${x.n}</b><small>+${x.b}%</small><em>${me?"Đang mặc":own?(wr?"Bé "+esc(S.pets[wr]?S.pets[wr].n:"")+" đang mặc":"Mặc vào"):fmt(x.p)}</em></div>`; }).join("")}</div>`
       :`<p>${fmt(P.p)} là rước được bé về. Bé sẽ đi theo bạn khắp phố, thấy tiền rơi là chạy tới nhặt.</p><div class="pacts"><div class="btn green big" id="pbuy" ${S.money<P.p?"disabled":""}>Rước về (${fmt(P.p)})</div></div>`}</div></div></div><div class="note">Chỉ một bé đi theo mỗi lúc. Mua Ổ thú cưng bày trong nhà thì bé có chỗ ngủ.</div>`,{cls:"w900"});
   on("[data-p]",b=>{ psel=b.dataset.p; sfx("pop"); petModal(); });
   on("#pbuy",()=>{ S.money-=P.p; S.pets[psel]={l:1,x:0,f:80,n:P.n}; S.pet=psel; petReset(); if(pet) pet.happy=3; sfx("lvl"); save(); petModal(); burst($("box"),26,"","65%","40%"); toast(`${P.n} đã về với bạn!`); });
   const feed=(m,f,x)=>{ S.money-=m; q.f=Math.min(100,q.f+f); const old=S.pet; S.pet=psel; petExp(x); S.pet=old; if(pet&&on1) pet.happy=2; sfx("buy"); save(); petModal(); };
   on("#pf1",()=>feed(10000,30,8)); on("#pf2",()=>feed(50000,70,30)); on("#ps",()=>{ petStroke(); save(); petModal(); });
   on("#pg",()=>{ S.pet=on1?null:psel; petReset(); sfx("pop"); save(); petModal(); });
+  on("#pwk",()=>{ walkGo(psel); petModal(); updateBadges(); });
+  on("#pwt",()=>{ const r=walkTake(psel); if(!r) return; petModal(); updateBadges(); burst($("box"),22,"","65%","40%"); toast(`+${fmt(r.m)}, +${r.da} đá mài, +${r.bn} bụi ngọc${r.ch?", +1 "+CHEST[r.ch].n:""}`); });
+  on("[data-pa]",b=>{ const i=+b.dataset.pa, x=PACC[i]; if(!q) return toast("Rước bé về trước đã nhé!");
+    if(!S.pa.own.includes(i)){ if(S.money<x.p) return toast(`Còn thiếu ${fmt(x.p-S.money)}`); S.money-=x.p; S.pa.own.push(i); sfx("buy"); toast(`Đã mua ${x.n}`); }
+    if(paOf(psel)===i) delete S.pa.on[psel]; else { for(const k in S.pa.on) if(S.pa.on[k]===i) delete S.pa.on[k]; S.pa.on[psel]=i; sfx("up"); }
+    save(); petModal(); hudUpdate(); });
   on("#pnb",()=>{ const v=$("pn").value.replace(/[<>&"]/g,"").trim(); if(v){ q.n=v; sfx("pop"); save(); petModal(); toast(`Từ nay bé tên là ${v}`); } });
 }
