@@ -47,7 +47,7 @@ function rfTab(){                                                       // nội
 let rfAt = 0;
 function rfBind(){
   const cp=(t,m)=>{ const ok=()=>toast(m), no=()=>toast("Mã của bạn: "+frMe(),5000); navigator.clipboard?navigator.clipboard.writeText(t).then(ok,no):no(); };
-  on("#rfcp",()=>cp(frMe(),"Đã chép mã "+frMe())); on("#rfsh",()=>cp(`Chơi Phố Hàng Rong với mình nha! Vào Bạn bè > Mời bạn, nhập mã ${frMe()}. Bạn lên cấp ${RF_LV} là cả hai đều có quà: ${rfTxt()}.`,"Đã chép lời mời, dán vào Zalo hoặc Messenger nhé"));
+  on("#rfcp",()=>cp(frMe(),"Đã chép mã "+frMe())); on("#rfsh",()=>cp(`Chơi Phố Hàng Rong với mình nha! Vào Bạn bè > Mời bạn, nhập mã ${frMe()}. Bạn lên cấp ${RF_LV} là cả hai đều có quà: ${rfTxt()}. Tải game: https://zeldaphone.store/hangrong?ma=${frMe()}`,"Đã chép lời mời, dán vào Zalo hoặc Messenger nhé"));
   on("#rfok",()=>rfUse($("rfin").value)); on("[data-rf]",x=>rfTake(x.dataset.rf));
   if(rfCan()&&!rfOff&&!rfBusy&&Date.now()-rfAt>15000){ rfAt=Date.now(); rfDo(async()=>{ const r=await rfLoad(true); if(!r.ok) rfErr=r.error||"Chưa tải được, thử lại nhé."; }); }
 }
