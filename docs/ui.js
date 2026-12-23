@@ -148,13 +148,28 @@ function marketModal(cat){
 // ---- Cửa hàng xe
 const ownVeh = i => i<=Math.max(S.veh, S.vmax||0);
 const vehPic = v => v.img?`<img src="${vehUrl(v)}">`:dollImg(v.spr>=0?"r"+v.spr:"w2",{glow:false});
+// nút lật trang dùng chung: ‹ 1 2 3 ›
+const trangNut = (p,n) => n<2?"":`<div class="pg"><div class="${p?"":"off"}" data-pg="${p-1}">‹</div>${Array.from({length:n},(_,i)=>`<div class="${i===p?"on":""}" data-pg="${i}">${i+1}</div>`).join("")}<div class="${p<n-1?"":"off"}" data-pg="${p+1}">›</div></div>`;
 function vehicleModal(){
-  const a=VEH.map((v,i)=>vst(i,VEH_MAX)), mx=k=>Math.max(...a.map(v=>v[k]),1), IC=n=>`<img class=ic src=hd/e/${n}.svg>`;
-  openModal("Cửa hàng xe","ui4",`<div class="grid g3">`+VEH.map((v,i)=>{ const cur=i===S.veh, own=ownVeh(i), l=vlv(i), up=own&&i>0&&l<VEH_MAX, c=vehUp(i), s=vst(i), x=vst(i,Math.min(VEH_MAX,l+1));
-    const row=(ic,n,k,u="")=>sr(IC(ic),n,s[k]/mx(k),String(s[k]).replace(".",",")+u,up&&x[k]!==s[k]?"→"+String(x[k]).replace(".",","):"");
-    return `<div class="card ${cur?"on":""}"><div class="pic tall">${vehPic(v)}</div><div class="cn">${v.n}</div>${i&&own?stars(l):""}
-    <div class="srs">${row("bag","Chở","cap")}${row("shoe","Tốc độ","speed")}${row("star","Nổi bật","hut","%")}${row("basket","Mua sỉ rẻ","si","%")}</div>
-    <div class="vbt">${cur?`<div class="btn green" disabled>${IC("check")} Đang dùng</div>`:`<div class="btn ${own?"blue":""}" data-v="${i}" ${!own&&S.money<v.cost?"disabled":""}>${own?"Dùng xe này":fmt(v.cost)}</div>`}${up?`<div class="btn" data-u="${i}" ${S.money<c?"disabled":""}>Nâng ${fmt(c)}</div>`:""}</div></div>`; }).join("")+`</div>${helmHtml()}<div class="note">Nổi bật: thêm khách ghé quầy. Mua sỉ rẻ: giảm giá nhập hàng ở chợ đầu mối.</div>`,{cls:"w960"});
+  const V=vehicleModal; if($("box").dataset.t!=="Cửa hàng xe"){ V.t="xe"; V.s=S.veh; V.h=S.helm||1; }
+  const IC=n=>`<img class=ic src=hd/e/${n}.svg>`, so=x=>String(x).replace(".",","), tab=`<div class="cats"><div class="${V.t==="xe"?"on":""}" data-tab="xe"><img src="hd/ui4.png">Xe</div><div class="${V.t==="mu"?"on":""}" data-tab="mu"><img src="hd/hm1.png">Mũ bảo hiểm</div></div>`;
+  let left, right;
+  if(V.t==="xe"){
+    const i=V.s, v=VEH[i], cur=i===S.veh, own=ownVeh(i), l=vlv(i), up=own&&i>0&&l<VEH_MAX, c=vehUp(i), s=vst(i), o=vst(), x=vst(i,Math.min(VEH_MAX,l+1)), a=VEH.map((_,j)=>vst(j,VEH_MAX)), mx=k=>Math.max(...a.map(q=>q[k]),1);
+    const row=(ic,n,k,t="")=>{ const d=+(s[k]-o[k]).toFixed(1); return sr(IC(ic),n,s[k]/mx(k),so(s[k])+t,cur||!d?"":`<u class="${d>0?"up":"dn"}">${d>0?"▲":"▼"}${so(Math.abs(d))}</u>`); };
+    left=`<div class="xg">${VEH.map((q,j)=>`<div class="xt ${j===i?"sel":""} ${ownVeh(j)?"":"no"}" data-s="${j}"><div>${vehPic(q)}</div><b>${q.n}</b>${j===S.veh?`<small class="use">Đang dùng</small>`:ownVeh(j)?`<small>${j?stars(vlv(j)):"Có sẵn"}</small>`:`<small class="${S.money<q.cost?"":"ok"}">${fmt(q.cost)}</small>`}</div>`).join("")}</div>`;
+    right=`<div class="xpic">${vehPic(v)}</div><div class="xn"><b>${v.n}</b>${i&&own?stars(l):""}</div><div class="srs">${row("bag","Chở","cap")}${row("shoe","Tốc độ","speed")}${row("star","Hút khách","hut","%")}${row("basket","Mua sỉ rẻ","si","%")}</div>
+      <small class="xh">${up?`Nâng thêm 1 sao: chở ${x.cap}, tốc độ ${x.speed}, hút khách ${so(x.hut)}%, mua sỉ rẻ ${so(x.si)}%`:own?(i&&!up?"Xe đã đủ 5 sao":""):S.money<v.cost?`Còn thiếu ${fmt(v.cost-S.money)}`:"Mũi tên: hơn hay kém xe đang dùng"}</small>
+      <div class="xb">${cur?`<div class="btn green big" disabled>${IC("check")} Đang dùng</div>`:`<div class="btn big ${own?"blue":""}" data-v="${i}" ${!own&&S.money<v.cost?"disabled":""}>${own?"Dùng xe này":`Mua ${fmt(v.cost)}`}</div>`}${up?`<div class="btn big" data-u="${i}" ${S.money<c?"disabled":""}>Nâng ${fmt(c)}</div>`:""}</div>`;
+  } else {
+    const i=V.h, h=HELM[i-1], have=j=>j===1||S.helms[j], on1=(S.helm||1)===i;
+    left=`<div class="xg">${HELM.map((q,j)=>{ j++; return `<div class="xt mu ${j===i?"sel":""} ${have(j)?"":"no"}" data-hs="${j}"><div><img src="hd/hm${j}.png"></div><b>${q.n}</b>${(S.helm||1)===j?`<small class="use">Đang đội</small>`:have(j)?`<small>Đã có</small>`:`<small class="${S.money<q.c?"":"ok"}">${fmt(q.c)}</small>`}</div>`; }).join("")}</div>`;
+    right=`<div class="xpic mu"><img src="hd/hm${i}.png"></div><div class="xn"><b>${h.n}</b></div><small class="xh">Mũ tự đội lên đầu khi bạn chạy xe máy</small><div class="xb">${on1?`<div class="btn green big" disabled>${IC("check")} Đang đội</div>`:`<div class="btn big ${have(i)?"blue":""}" data-h="${i}" ${!have(i)&&S.money<h.c?"disabled":""}>${have(i)?"Đội mũ này":`Mua ${fmt(h.c)}`}</div>`}</div>`;
+  }
+  openModal("Cửa hàng xe","ui4",`<div class="xs"><div class="xl">${tab}${left}</div><div class="xr">${right}</div></div>`,{cls:"w960"});
+  on("[data-tab]",b=>{ V.t=b.dataset.tab; sfx("pop"); vehicleModal(); });
+  on("[data-s]",b=>{ V.s=+b.dataset.s; sfx("pop"); vehicleModal(); });
+  on("[data-hs]",b=>{ V.h=+b.dataset.hs; sfx("pop"); vehicleModal(); });
   on("[data-v]",b=>{ const i=+b.dataset.v; if(!ownVeh(i)){ S.money-=VEH[i].cost; sfx("buy"); } S.vmax=Math.max(S.vmax||0,S.veh,i); S.veh=i; S.ride=i>0; closeModal(); rideReset(); if(i) engine(); toast("Đang dùng "+VEH[i].n); });
   on("[data-h]",b=>helmPick(+b.dataset.h));
   on("[data-u]",b=>{ const i=+b.dataset.u; S.money-=vehUp(i); S.vlv[i]=vlv(i)+1; sfx("up"); toast(`${VEH[i].n} lên ${S.vlv[i]} sao!`); save(); vehicleModal(); });
@@ -181,6 +196,10 @@ function charModal(){
   const NM={dep:"<img class=ic src=hd/e/dep.svg> Đẹp",khon:"<img class=ic src=hd/e/khon.svg> Khôn",khoe:"<img class=ic src=hd/e/khoe.svg> Khỏe",cap:"<img class=ic src=hd/e/bag.svg> Chở",spd:"<img class=ic src=hd/e/shoe.svg> Tốc độ"};
   const dif=Object.keys(NM).map(k=>[k,nx[k]-now[k]]).filter(a=>a[1]).map(([k,d])=>`<span class="${d>0?"up":"dn"}">${NM[k]} ${d>0?"▲":"▼"}${Math.abs(d)}</span>`).join("")||"<span>Không đổi</span>";
   const pieces=PARTK.filter(q=>S.wear[q]===n).length, bag=SDESC.flatMap(m=>PARTK.map(q=>[m,q])).filter(a=>wlv(...a)), wbag=WPN.map((w,i)=>w&&wpLv(i)?i:0).filter(Boolean).sort((a,b)=>WPN[b].r-WPN[a].r);      // chỉ hiện món đang có
+  // tủ đồ chia trang: chọn món nào thì tự lật tới trang có món đó
+  const C=charModal, BAGN=18, all=[...bag,...wbag.map(k=>[k,"wp"])], key=cws?cws+"wp":n+p; if($("box").dataset.t!=="Nhân vật"){ C.f="all"; C.p=0; C.k=""; } let list=all.filter(a=>C.f==="all"||a[1]===C.f);
+  if(C.k!==key){ C.k=key; const at=L=>L.findIndex(a=>a[0]+a[1]===key); if(at(list)<0&&at(all)>=0){ C.f="all"; list=all; } if(at(list)>=0) C.p=Math.floor(at(list)/BAGN); }
+  const pages=Math.max(1,Math.ceil(list.length/BAGN)); C.p=Math.max(0,Math.min(C.p,pages-1)); const shown=list.slice(C.p*BAGN,(C.p+1)*BAGN);
   openModal("Nhân vật","ui3",`<div class="rpg"><div class="rl">
     <div class="rstage ${full?"full":""} ${full&&SETS[full].r>=3&&!VFX[full]?"rich":""}" id="rstage" style="--gc:${full?SETS[full].c:"#ffd79a"}"><div class="rray"></div>
       <div class="rcol">${slot("hat")}${slot("top")}${slot("bottom")}</div>
@@ -190,7 +209,9 @@ function charModal(){
     ${Object.keys(STATS).map(k=>`<div class="rstat"><span class="emo">${STATS[k][0]}</span><div><b>${STATS[k][1]} ${stat(k)}</b>${eqB(k)?`<em>+${eqB(k)} từ đồ</em>`:""}${bar(stat(k)/mx,"or")}<small>${STATS[k][2]()}</small></div><div class="btn green sq" data-p="${k}" ${S.free<1?"disabled":""}><img class=ic src=hd/e/plus.svg></div></div>`).join("")}
     <div class="rfree"><span>${S.free?`Còn <b>${S.free}</b> điểm tiềm năng`:"Lên cấp để có thêm điểm"}</span><div class="btn gray s" id="tay" ${S.money<c||!(S.st.dep+S.st.khon+S.st.khoe)?"disabled":""}>Chia lại (${fmt(c)})</div></div></div>
   <div class="rr"><div class="rbh"><b>Tủ đồ</b><span>${bag.length+wbag.length} món</span><div class="btn s" id="cbrk">Phân hủy</div><div class="btn s" id="cgem">Khảm ngọc</div><div class="btn green s" id="best" ${canBest?"":"disabled"}>Mặc đồ mạnh nhất</div></div>
-    <div class="rbag">${bag.map(([m,q])=>{ const l=wlv(m,q), w=S.wear[q]===m, a=ART[g].includes(m); return `<div class="rc ${l?"own":"no"} ${w?"on":""} ${m===n&&q===p?"sel":""}" style="--gc:${SETS[m].c}" data-c="${m}${q}" title="${SETS[m][q][g]}" ${l?'draggable="true"':""}>${a?`<img src="hd/oi_${g}${m}_${q}.png" draggable="false">`:`<span class="sil">${PEMO[q]}</span>`}${l?`<i>${l}</i>`:`<u><img class=ic src=hd/e/lock.svg></u>`}${w?"<em><img class=ic src=hd/e/check.svg></em>":""}</div>`; }).join("")}${wbag.map(k=>`<div class="rc own wpc ${S.wp.on===k?"on":""} ${cws===k?"sel":""}" style="--gc:${WP_COL[WPN[k].r]}" data-wk="${k}" title="${WPN[k].n}"><img src="hd/wp/${k}.png" draggable="false"><i>${wpLv(k)}</i>${S.wp.on===k?"<em><img class=ic src=hd/e/check.svg></em>":""}</div>`).join("")}${"<div class='rc nil'></div>".repeat(Math.max(24,Math.ceil((bag.length+wbag.length)/6)*6)-bag.length-wbag.length)}</div>
+    <div class="cats rft">${[["all","Tất cả"],...PARTK.map(q=>[q,PARTN[q]]),["wp","Vũ khí"]].map(([k,t])=>`<div class="${C.f===k?"on":""}" data-ft="${k}">${t}<i>${k==="all"?all.length:all.filter(a=>a[1]===k).length}</i></div>`).join("")}</div>
+    <div class="rbag">${shown.map(([m,q])=>{ if(q==="wp") return `<div class="rc own wpc ${S.wp.on===m?"on":""} ${cws===m?"sel":""}" style="--gc:${WP_COL[WPN[m].r]}" data-wk="${m}" title="${WPN[m].n}"><img src="hd/wp/${m}.png" draggable="false"><i>${wpLv(m)}</i>${S.wp.on===m?"<em><img class=ic src=hd/e/check.svg></em>":""}</div>`;
+      const w=S.wear[q]===m, a=ART[g].includes(m); return `<div class="rc own ${w?"on":""} ${!cws&&m===n&&q===p?"sel":""}" style="--gc:${SETS[m].c}" data-c="${m}${q}" title="${SETS[m][q][g]}" draggable="true">${a?`<img src="hd/oi_${g}${m}_${q}.png" draggable="false">`:`<span class="sil">${PEMO[q]}</span>`}<i>${wlv(m,q)}</i>${w?"<em><img class=ic src=hd/e/check.svg></em>":""}</div>`; }).join("")}${"<div class='rc nil'></div>".repeat(BAGN-shown.length)}</div>${trangNut(C.p,pages)}
     ${cws?(()=>{ const k=cws>0?cws:0, w=WPN[k]; if(!w) return `<div class="rdet" style="--gc:#d3bb8a"><div class="rdt"><b>Chưa có vũ khí nào</b><small>Vũ khí rơi ra khi mở hòm quà, hòm càng xịn càng dễ ra đồ hiếm.</small></div><div class="rdb"><div class="btn blue" id="wpall">Xem các vũ khí</div></div></div>`; const on=S.wp.on===k, l=wpLv(k);
       return `<div class="rdet" style="--gc:${WP_COL[w.r]}"><div class="rdi"><img src="hd/wp/${k}.png"></div><div class="rdt"><b>${w.n}</b><span class="rar">${RARE[w.r]} · cấp ${l}/${WP_FORGE}</span><small style="display:block">${wpStat(k)}</small><small style="display:block">${w.d}</small></div><div class="rdb"><div class="btn ${on?"gray":"green"}" id="wpon">${on?"Cất đi":"Cầm lên"}</div><div class="btn" id="wpforge">Rèn</div><div class="btn blue s" id="wpall">Tất cả vũ khí</div></div></div>`; })():""}<div class="${cws?"hid":""}">
     ${lv?"":`<div class="rdet" style="--gc:#d3bb8a"><div class="rdt"><b>Chưa có ${PARTN[p].toLowerCase()} nào</b><small>Mua ở tiệm đồ hoặc mở hòm quà để có thêm.</small></div><div class="rdb"><div class="btn blue" id="rbuy">Tới tiệm đồ</div></div></div>`}<div class="rdet ${lv?"":"hid"}" style="--gc:${SETS[n].c}"><div class="rdi">${art?`<img src="hd/oi_${g}${n}_${p}.png">`:`<span class="sil">${PEMO[p]}</span>`}</div><div class="rdt"><b>${it[g]}</b><span class="rar">${RARE[SETS[n].r]}${lv?` · cấp ${lv}/${WMAX}`:""}</span>
@@ -207,6 +228,7 @@ function charModal(){
   document.querySelectorAll("#box .rc.own").forEach(b=>b.ondragend=()=>{ const r=$("rstage"); if(r) r.classList.remove("drop"); });
   $("rstage").ondragover=e=>e.preventDefault();
   $("rstage").ondrop=e=>{ e.preventDefault(); const d=e.dataTransfer.getData("text/plain"), m=parseInt(d), q=d.replace(/^\d+/,""); if(!PARTK.includes(q)||!wlv(m,q)) return; csel=[m,q]; equipWear({...S.wear,[q]:m}); };
+  on("[data-ft]",b=>{ C.f=b.dataset.ft; C.p=0; sfx("pop"); charModal(); }); on("[data-pg]",b=>{ C.p=+b.dataset.pg; sfx("pop"); charModal(); });
   on("#rnm",()=>hsModal()); on("#cgem",()=>crafModal(2)); on("#cbrk",()=>crafModal(0));
   on("#rbrk",()=>{ if(cbrk!==n+p){ cbrk=n+p; sfx("pop"); return charModal(); } cbrk=""; crBreak({t:"c", id:wkey(n,p), n:it[g], y:clYield(n,p)}); csel=null; charModal(); }); on("#req",()=>wearIt(n,p)); on("#best",()=>equipWear(bw,"buy"));
   on("#rup",()=>{ const a=power(); S.money-=up; S.wlv[wkey(n,p)]++; cpw=power()-a; sfx("up"); toast(`${it[g]} lên cấp ${lv+1}`); save(); charModal(); });
@@ -305,7 +327,7 @@ function buildMenus(){
   for(const [id,groups] of [["menu",MENU_R],["menul",MENU_L]]){ const m=$(id), all=groups.flatMap(g=>g[1]);
     m.innerHTML=groups.map(([t,list])=>`<div class="mg"><b class="mgt">${t}</b>${list.map(b=>`<div class="mb" data-mi="${all.indexOf(b)}"><img src="hd/${b[0].includes(".")?b[0]:b[0]+".png"}"><span>${b[1]}</span>${b[3]?`<i class="dot" id="${b[3]}"></i>`:""}</div>`).join("")}</div>`).join("");
     m.querySelectorAll("[data-mi]").forEach(e=>e.onclick=()=>{ sndInit(); if(visit){ toast("Về khu phố trước đã nhé!"); return; } all[+e.dataset.mi][2](); }); }
-  $("hud").innerHTML=`<div class="av" id="hpf"><img id="hav"><i class="avpen">Sửa</i></div><div class="hi"><div class="nm"><span id="hnm"></span><span class="lv" id="hlv"></span></div><div class="m"><img src="hd/ui10.png"><b id="hmo"></b></div><div class="bar xp"><i id="hxp"></i><u id="hxt"></u></div><div class="chips" id="hch"></div></div>`;
+  $("hud").innerHTML=`<div class="avw" id="hpf"><div class="av"><img id="hav"><i class="avpen">Sửa</i></div><span id="hkh"></span><i class="dot" id="bkh"></i></div><div class="hi"><div class="nm"><span id="hnm"></span><span class="lv" id="hlv"></span></div><div class="m"><img src="hd/ui10.png"><b id="hmo"></b></div><div class="bar xp"><i id="hxp"></i><u id="hxt"></u></div><div class="chips" id="hch"></div></div>`;
   $("hpf").onclick=e=>{ e.stopPropagation(); if(!visit) hsModal(); };
   $("hud").onclick=()=>{ if(!visit){ csel=null; charModal(); } };
   $("goal").onclick=()=>{ if(!visit) goal().f(); };
@@ -320,8 +342,8 @@ function hudLight(dt){
 }
 function hudUpdate(){
   if(!S) return; if(shown==null) shown=S.money; if(modalOpen()) shown=S.money;
-  const k=[myKey(),S.av,S.name,S.lvl,S.xp,S.free,invCount(),cap(),stat("dep"),stat("khon"),stat("khoe")].join("|");
-  if(k!==hudKey){ hudKey=k; const av=$("hav"); if(meAv()){ av.dataset.dk=""; av.src=meAv(); } else { const key=myKey(), d=doll(key); if(av.dataset.dk!==key+"|face"){ av.dataset.dk=key+"|face"; if(d.ok) av.src=dollUrl(d,"face"); } } $("hnm").textContent=S.name; put("hlv","Cấp "+S.lvl); $("hxp").style.width=S.xp/need()*100+"%"; put("hxt",S.xp+"/"+need());
+  const k=[myKey(),khOn(),S.av,S.name,S.lvl,S.xp,S.free,invCount(),cap(),stat("dep"),stat("khon"),stat("khoe")].join("|");
+  if(k!==hudKey){ hudKey=k; khHud(); const av=$("hav"); if(meAv()){ av.dataset.dk=""; av.src=meAv(); } else { const key=myKey(), d=doll(key); if(av.dataset.dk!==key+"|face"){ av.dataset.dk=key+"|face"; if(d.ok) av.src=dollUrl(d,"face"); } } $("hnm").textContent=S.name; put("hlv","Cấp "+S.lvl); $("hxp").style.width=S.xp/need()*100+"%"; put("hxt",S.xp+"/"+need());
     const full=invCount()>=cap(), out=invCount()===0; put("hch",`<span class="${full?"w":out?"r":""}"><img class=ic src=hd/e/bag.svg> ${invCount()}/${cap()}</span><span><img class=ic src=hd/e/dep.svg> ${stat("dep")}</span><span><img class=ic src=hd/e/khon.svg> ${stat("khon")}</span><span><img class=ic src=hd/e/khoe.svg> ${stat("khoe")}</span>`); }
   put("hmo",fmt(shown));
   const g=goal(), gv=g.m?fmt(g.p)+" / "+fmt(g.n):g.p+" / "+g.n; const gp=Math.max(0,Math.min(1,g.p/g.n)); put("goal",`<div class="gic"><img src="hd/${g.ic||"n3"}.png"></div><div class="gtx"><small>Mục tiêu</small><b>${g.t}</b><div class="gbar"><i style="width:${gp*100}%"></i><span>${gv}</span></div></div><div class="ggo">›</div>`);
@@ -385,18 +407,25 @@ const sw = (id,v) => `<div class="sw ${v?"on":""}" id="${id}"><i></i></div>`;
 function setModal(){
   const IC=n=>`<img class=ic src=hd/e/${n}.svg>`, set=()=>{ cfgSave(); cfgApply(); setModal(); };
   const row=(i,n,s,own)=>{ const on=CFG.m===i, now=CFG.m==="all"&&TRACKS[trk].id===i&&CFG.mus; return `<div class="mrow ${on?"on":""}" data-m="${i}"><span class="mp">${IC(on?"check":"play")}</span><div><b>${esc(n)}</b>${s||now?`<small>${now?"Đang phát":s}</small>`:""}</div>${own?`<div class="mdel" data-d="${i}">Xóa</div>`:""}</div>`; };
-  openModal("Cài đặt","caidat",`<div class="sets">${TRIAL?trialRow():""}<div class="srow"><b>Tài khoản</b><div class="btn ${acct?"green":"blue"} s" id="sacc">${acct?esc(acct.name):"Đăng nhập để lưu game"}</div></div>${window.hrCheck?`<div class="srow"><b>Phiên bản ${window.HR_VER||""}</b><div class="btn blue s" id="supd">Kiểm tra cập nhật</div></div>`:""}<div class="srow"><b>Nhật ký</b><div class="btn blue s" id="slog">Xem nhật ký</div></div><div class="srow"><b>Nhập code</b><div class="scode"><input id="scode" maxlength="24" placeholder="Mã quà tặng" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="btn green s" id="scok">Nhận</div></div></div><div class="srow"><b>Toàn màn hình</b>${sw("sfull",!!document.fullscreenElement)}</div><div class="srow"><b>Nhạc nền</b><input type="range" id="mv" min="0" max="100" value="${Math.round(CFG.mv*100)}" aria-label="Âm lượng nhạc" ${CFG.mus?"":"disabled"}>${sw("smus",CFG.mus)}</div><div class="srow"><b>Hiệu ứng âm thanh</b>${sw("ssfx",CFG.sfx)}</div></div>
-    <div class="mhd"><b>Chọn nhạc nền</b><div class="btn blue s" id="madd">Thêm nhạc từ máy</div><input type="file" id="mf" accept="audio/*" hidden></div>
-    <div class="mlist">${row("all","Phát lần lượt tất cả",TRACKS.length+" bài")}${TRACKS.map(t=>row(t.id,t.n,t.s,t.own)).join("")}</div>
-    <div class="acts mid"><div class="lnk" id="sreset">Xóa và chơi lại từ đầu</div></div>`,{cls:"w700"});
+  const r2=(ic,n,sub,ctl,cls="")=>`<div class="cdr ${cls}">${ic?`<img src="hd/${ic}">`:""}<div class="cdn"><b>${n}</b>${sub?`<small>${sub}</small>`:""}</div>${ctl}</div>`, app=document.documentElement.classList.contains("app")||document.body.classList.contains("app");
+  const TAB=[["tk","Tài khoản","ui3.png"],["ha","Hình ảnh","cd/hinh.png"],["at","Âm thanh","ui12.png"],["qt","Quà tặng","mchest.png"]];
+  const PAN={
+    tk:()=>`${TRIAL?trialRow().replace("srow","cdr tr"):""}${r2("ui3.png",acct?esc(acct.name):"Chưa đăng nhập",acct?"Game đang được lưu trên tài khoản":"Đăng nhập để không mất game khi đổi máy",`<div class="btn ${acct?"green":"blue"} s" id="sacc">${acct?"Xem":"Đăng nhập"}</div>`)}${r2("ui5.png","Nhật ký","Xem lại chuyện buôn bán gần đây",`<div class="btn blue s" id="slog">Xem</div>`)}${window.hrCheck?r2("caidat.png","Phiên bản "+(window.HR_VER||""),"Có bản mới sẽ hiện thông báo",`<div class="btn blue s" id="supd">Kiểm tra</div>`):""}<div class="cdx"><div class="lnk" id="sreset">Xóa và chơi lại từ đầu</div></div>`,
+    ha:()=>`${window.N3?`<div class="cdh"><b>Nền sống động</b><small>Máy nóng hoặc bị chậm thì chọn Nền tĩnh</small></div><div class="cdg">${[["du","Ngày và đêm"],["ngay","Luôn ban ngày"],["tat","Nền tĩnh"]].map(([k,n])=>`<div class="cdt ${N3.che===k?"on":""}" data-n3="${k}"><img src="hd/cd/${k}.jpg"><b>${n}</b>${N3.che===k?`<i>${IC("check")}</i>`:""}</div>`).join("")}</div>`:""}${app?"":r2("","Toàn màn hình","",sw("sfull",!!document.fullscreenElement))}`,
+    at:()=>`<div class="cd2">${r2("","Nhạc nền","",`<input type="range" id="mv" min="0" max="100" value="${Math.round(CFG.mv*100)}" aria-label="Âm lượng nhạc" ${CFG.mus?"":"disabled"}>${sw("smus",CFG.mus)}`)}${r2("","Hiệu ứng","",sw("ssfx",CFG.sfx))}</div><div class="mhd"><b>Chọn bài</b><div class="btn blue s" id="madd">Thêm nhạc từ máy</div><input type="file" id="mf" accept="audio/*" hidden></div><div class="mlist">${row("all","Phát lần lượt tất cả",TRACKS.length+" bài")}${TRACKS.map(t=>row(t.id,t.n,t.s,t.own)).join("")}</div>`,
+    qt:()=>`<div class="cdq"><img src="hd/ch3.png"><b>Nhập mã quà tặng</b><small>Mã được phát trong nhóm người chơi vào các dịp sự kiện</small><div class="scode"><input id="scode" maxlength="24" placeholder="Mã quà tặng" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="btn green s" id="scok">Nhận</div></div></div>`};
+  if(!PAN[setModal.t]) setModal.t="tk";
+  openModal("Cài đặt","caidat",`<div class="cd"><div class="cdm">${TAB.map(([k,n,i])=>`<div class="${k===setModal.t?"on":""}" data-cd="${k}"><img src="hd/${i}"><span>${n}</span></div>`).join("")}</div><div class="cdp">${PAN[setModal.t]()}</div></div>`,{cls:"w820"});
+  on("[data-cd]",b=>{ setModal.t=b.dataset.cd; sfx("pop"); setModal(); });
   on("#sreset",b=>{ if(!b.dataset.sure){ b.dataset.sure=1; b.textContent="Bấm lần nữa: xóa hết tiến trình và chơi lại"; return; } S=null; localStorage.removeItem(SAVE); location.reload(); });
   on("#supd",()=>{ closeModal(); window.hrCheck(true); }); if(TRIAL) on("#strial",trialReset); on("#sacc",()=>{ closeModal(); accModal(); }); on("#slog",()=>{ closeModal(); logModal(); }); on("#scok",()=>codeUse($("scode").value));
   on("#sfull",()=>{ const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); Promise.resolve(p).then(()=>setTimeout(setModal,150)).catch(()=>toast("Trình duyệt không cho mở toàn màn hình, bấm F11 nhé")); });
+  on("[data-n3]",b=>{ N3.dat(b.dataset.n3); sfx("pop"); setModal(); });
   on("#smus",()=>{ CFG.mus=!CFG.mus; set(); }); on("#ssfx",()=>{ CFG.sfx=!CFG.sfx; set(); });
-  $("mv").oninput=e=>{ CFG.mv=e.target.value/100; BGM.volume=CFG.mv; cfgSave(); };
+  if($("mv")) $("mv").oninput=e=>{ CFG.mv=e.target.value/100; BGM.volume=CFG.mv; cfgSave(); };
   on("[data-m]",b=>{ const i=b.dataset.m; CFG.m=i; CFG.mus=true; if(i!=="all"&&TRACKS[trk].id!==i) bgmSet(TRACKS.findIndex(t=>t.id===i)); set(); });
   on("#madd",()=>$("mf").click());
-  $("mf").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; if(f.type&&!f.type.startsWith("audio/")) return toast("Đây không phải file nhạc"); if(f.size>30e6) return toast("File nặng quá, chọn bài dưới 30 MB nhé");
+  if($("mf")) $("mf").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; if(f.type&&!f.type.startsWith("audio/")) return toast("Đây không phải file nhạc"); if(f.size>30e6) return toast("File nặng quá, chọn bài dưới 30 MB nhé");
     const x={id:"o"+Date.now(),n:f.name.replace(/\.[^.]+$/,"").slice(0,60),f}; try{ await musDb("readwrite",s=>s.put(x)); }catch(err){ return toast("Máy hết chỗ, chưa lưu được bài này"); }
     musAdd(x); CFG.m=x.id; CFG.mus=true; bgmSet(TRACKS.length-1); cfgSave(); cfgApply(); if($("mf")) setModal(); toast("Đã thêm và đang phát bài của bạn"); };
   document.querySelectorAll("#box [data-d]").forEach(b=>b.onclick=async e=>{ e.stopPropagation(); if(!b.dataset.sure){ b.dataset.sure=1; b.textContent="Xóa thật?"; return; }

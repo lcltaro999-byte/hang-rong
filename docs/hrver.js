@@ -1,1 +1,1 @@
-window.HR_VER="1.2.2";window.HR_NOTES=["Sửa lỗi khung thông báo cập nhật bị thu nhỏ, không bấm được","Lời mời bạn có sẵn link tải game kèm mã mời"];
+window.HR_VER="1.2.3";window.HR_NOTES=["Nền sống động: ngày đêm, mưa, nước gợn sóng, người và xe chuyển động mượt hơn","Trang trại vẽ mới: ao cá, chuồng nuôi, xưởng to đẹp hơn và đổi theo bậc","Khung avatar có hiệu ứng, chỉ mở dịp đặc biệt. Bán 150 món để nhận khung Giáng sinh và khung Tết","Bãi xe 4 cấp hoành tráng, bảng Xe, Thú cưng, Danh hiệu, Tủ đồ dễ xem hơn","Sửa quầy hàng chồng lên cảnh và bảng gọi cafe"];

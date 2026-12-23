@@ -42,10 +42,10 @@ function wpModal(){
 // cầm trên tay (vẽ trong khung đã lật/nghiêng của nhân vật: gốc ở chân, hướng mặt là +x)
 const WP_HAND = {s:40, fr:4.6, w1:[21,-35,0.18], w2:[30,-40,-0.02], w3:[19,-33,0.1], w4:[30,-40,-0.02],
   f:{w1:[20.5,-46,0.18], w2:[27,-47,-0.02], w3:[23.5,-42.5,0.1], w4:[27,-47.5,-0.02]}};   // nữ: tay cao hơn   // tay cầm theo từng khung bước: x, y, góc
-function wpHand(b, fk="w1", pass=0){                         // pass 1 (sau khi vẽ người): vũ khí ở trước, rồi vẽ lại nắm tay đè lên cán
+function wpHand(b, fk="w1", pass=0, xoay=0){                         // pass 1 (sau khi vẽ người): vũ khí ở trước, rồi vẽ lại nắm tay đè lên cán
   const n=S.wp&&S.wp.on, im=n&&WPI[n]; if(!pass||!im||!im.naturalWidth||!wpLv(n)) return;
   const H=WP_HAND, s=H.s+WPN[n].r*2, F=(S.sex==="f"&&H.f[fk])||H[fk]||H.w1;
-  cx.save(); cx.globalAlpha=1; cx.translate(F[0],F[1]); cx.rotate(F[2]);
+  cx.save(); cx.globalAlpha=1; cx.translate(F[0],F[1]); cx.rotate(F[2]+xoay);
   if(WPN[n].r>=3){ cx.shadowColor=WP_COL[WPN[n].r]; cx.shadowBlur=8+Math.sin(S.t*3)*3; }
   cx.drawImage(im,-s*0.2,-s*0.8,s,s); cx.restore();
   const d=drawDoll.last, fr=d&&d.ok&&d.f[fk]; if(!fr) return;       // vẽ lại riêng bàn tay (tô loang từ giữa nắm tay, dừng ở nét viền) đè lên cán

@@ -15,7 +15,7 @@ const RK_BOTS = ["Út Mập","Tư Lùn","Bé Na","Sáu Bảnh","Hai Lúa","Thím
 const rkGrow = d => 1+Math.max(0,Math.floor((d+3)/7)-RK_WK0)*0.04;        // chủ sạp ảo giàu dần mỗi tuần
 const botDay = (b,d) => Math.round(b.base*rkGrow(d)*(0.7+0.45*rkRnd(d*131+ +b.id.slice(1))()));
 const botWk = (b,w) => { let m=0; const d0=w*7-3, dn=Math.min(d0+6, RK_DAY()); for(let d=d0; d<=dn; d++) m=Math.max(m, botDay(b,d)); return m; };
-const rkLook = () => ({sex:S.sex, wear:{...S.wear}, c:S.sex==="f"?2:1, av:S.av==="me"?(S.avi?"@"+S.avi:""):S.av||""});
+const rkLook = () => ({sex:S.sex, wear:{...S.wear}, c:S.sex==="f"?2:1, av:S.av==="me"?(S.avi?"@"+S.avi:""):S.av||"", kh:khOn()});
 
 // ---- đo tiền kiếm mỗi giây: cộng dồn 30 ô, mỗi ô 10 giây (5 phút gần nhất) + tiền thuê nhà chảy đều
 let ernB = new Array(30).fill(0), ernI = 0, ernT = 0, rkT = 0, rkNet = null, rkBusy = false, rkTab = 0;
@@ -81,7 +81,8 @@ function rkPending(){
 function rkClaim(o){ const r=S.rk; if(o.k==="d") r.cd=o.key+1; else if(o.k==="w") r.cw=o.key+1; else r.cs=o.key; prizeGive(o.k,o.rank); save(); }
 
 // ---- giao diện
-const rkAv = (l,me) => `<img src="${me&&meAv()||(l&&/^@[a-f0-9]{16}$/.test(l.av)?CL_API[0]+"/hangrong/pic?id="+l.av.slice(1):l&&AVS.some(a=>a.k===l.av)?avUrl(l.av):`hd/cs/c${(l&&+l.c)||1}.png`)}" onerror="this.onerror=null;this.src='hd/cs/c${(l&&+l.c)||1}.png'" loading="lazy" decoding="async">`;   // ảnh mặt nhỏ, nhẹ cho điện thoại
+const rkAv = (l,me) => { const k=me?khOn():l&&khGet(l.kh)?l.kh:"", im=rkImg(l,me); return k?khBox(im,k,28,0):im; };
+const rkImg = (l,me) => `<img src="${me&&meAv()||(l&&/^@[a-f0-9]{16}$/.test(l.av)?CL_API[0]+"/hangrong/pic?id="+l.av.slice(1):l&&AVS.some(a=>a.k===l.av)?avUrl(l.av):`hd/cs/c${(l&&+l.c)||1}.png`)}" onerror="this.onerror=null;this.src='hd/cs/c${(l&&+l.c)||1}.png'" loading="lazy" decoding="async">`;   // ảnh mặt nhỏ, nhẹ cho điện thoại
 const epsTxt = v => fmt(v)+"/giây";
 function rankModal(tab=rkTab){
   rkTab=tab; rkRoll(); if(!rkNet || Date.now()-rkNet.at>20e3){ const was=JSON.stringify(rkNet&&[rkNet.fail,rkNet.tday,rkNet.twk]); rkSync().then(()=>{ const now=JSON.stringify(rkNet&&[rkNet.fail,rkNet.tday,rkNet.twk]); if(now!==was && $("box").dataset.t==="Bảng xếp hạng" && modalOpen()){ const b=$("box"), y=b.scrollTop, l=b.querySelector(".rklist"), ly=l?l.scrollTop:0; rankModal(rkTab); b.scrollTop=y; const l2=b.querySelector(".rklist"); if(l2) l2.scrollTop=ly; } }); }

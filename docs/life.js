@@ -62,7 +62,7 @@ function drawPlayer(){
     cx.restore(); top=CHAR_H+14+up;
   } else {
     setAura(player,r); setOrbit(px,py,r,false);
-    if(r && v.img){ const im=vehCv(v)||IMG[v.img], go=player.moving?1:0.4; shadow(px,py+1,120,11); cx.save(); cx.translate(px,py+4+Math.sin(S.t*17)*0.7*go); if(player.face<0) cx.scale(-1,1); const w=im.width/im.height*v.h; cx.drawImage(im,-w/2,-v.h,w,v.h); cx.restore(); if(player.moving&&Math.random()<0.3) emitDust(player,1); top=v.h+16; }
+    if(r && v.img){ drawXeTo(v,vehCv(v)||IMG[v.img],px,py+4,player.face<0,Math.hypot(player.vx,player.vy)); if(player.moving&&Math.random()<0.3) emitDust(player,1); top=v.h+16; }
     else if(r){ drawRide(v.spr, px, py+4, RIDE_H[v.spr]+6, player.face<0, S.t, Math.hypot(player.vx,player.vy)); if(player.moving && Math.random()<0.25) emitDust(player,1); top=RIDE_H[v.spr]+24; }
     else drawBody(player, S.sex==="f"?4:3, S.t, true);
     if(!(r&&hasHelm()) && S.wear.hat) top+=10;
@@ -183,11 +183,16 @@ function drawTitles(x, y, ks, sex){
   });
 }
 function titleModal(){
-  S.tnew=0; titleExpire(true); const url=t=>{ const c=titleCv(titleName(t),titleSt(t)); return c._u||(c._u=c.toDataURL()); }, n=TITLES.filter(t=>S.titles[t.k]).length, wh=x=>`style="width:${x._w}px"`;
-  const L=TITLES.map((t,i)=>[t,i]).sort((a,b)=>(S.titles[b[0].k]?10+b[0].t:-b[0].t)-(S.titles[a[0].k]?10+a[0].t:-a[0].t)).map(a=>a[0]);
-  openModal("Danh hiệu","mdanh",`<div class="tpre"><div class="tman">${[...S.tw].reverse().map(titleOf).filter(Boolean).map(t=>`<img src="${url(t)}" ${wh(titleCv(titleName(t),titleSt(t)))}>`).join("")}<b>${S.name}</b>${dollImg("w1")}</div><div class="fx"><b>Đang gắn ${S.tw.length}/3 danh hiệu</b><small>Danh hiệu hiện trên đầu cho cả phố thấy, mỗi cái còn tăng giá bán. Đang được <b>+${Math.round(titleB()*100)}% giá bán</b>.</small>${bar(n/TITLES.length,"or")}<small>Đã có ${n}/${TITLES.length} danh hiệu</small></div></div>
-    <div class="tgrid">${L.map(t=>{ const own=S.titles[t.k], w=S.tw.includes(t.k), v=Math.min(t.m,t.v()); return `<div class="tcard ${own?"":"no"} ${w?"on":""} ${t.x?"sp":""}" ${t.x?`style="--tg:${TTS[t.x].gl}"`:""}><img src="${url(t)}" ${wh(titleCv(titleName(t),titleSt(t)))}><small>${t.rk?"Xếp hạng":t.x?"Sự kiện":TTN[t.t]} · giá bán +${TTC[t.t].b}%</small><span>${t.d}</span>${t.rk?`<u>${own?`Còn ${titleTime(t.k)}`:"Giữ được 24 giờ"}</u>`:""}${own?`<div class="btn s ${w?"gray":"green"}" data-w="${t.k}">${w?"Gỡ xuống":"Gắn lên đầu"}</div>`:`${bar(v/t.m)}<em>${t.mo?fmt(v):v}/${t.mo?fmt(t.m):t.m}</em>`}</div>`; }).join("")}</div>`,{cls:"w960"});
-  on("[data-w]",b=>{ const k=b.dataset.w; if(S.tw.includes(k)) S.tw=S.tw.filter(x=>x!==k); else { if(S.tw.length>=3) S.tw.shift(); S.tw.push(k); sfx("lvl"); } S.tw.sort((a,b)=>titleOf(a).t-titleOf(b).t); save(); titleModal(); });
+  const M=titleModal; if($("box").dataset.t!=="Danh hiệu"){ M.f="all"; M.p=0; }
+  S.tnew=0; titleExpire(true); const im=t=>{ const c=titleCv(titleName(t),titleSt(t)); return `<img src="${c._u||(c._u=c.toDataURL())}" style="width:${c._w}px">`; }, own=t=>!!S.titles[t.k], pt=t=>Math.min(1,(t.v()||0)/t.m);
+  const FT={all:["Tất cả",()=>true], own:["Đã có",own], no:["Chưa có",t=>!own(t)], sp:["Sự kiện, xếp hạng",t=>t.x||t.rk]}, n=TITLES.filter(own).length;
+  const L=TITLES.filter(FT[M.f][1]).sort((a,b)=>own(b)-own(a)||(own(a)?S.tw.includes(b.k)-S.tw.includes(a.k)||b.t-a.t:pt(b)-pt(a)||a.t-b.t)), N=8, pages=Math.max(1,Math.ceil(L.length/N)); M.p=Math.max(0,Math.min(M.p,pages-1));
+  const slot=k=>{ const t=k&&titleOf(k); return t?`<div class="tsl has" data-w="${k}">${im(t)}<i>×</i></div>`:`<div class="tsl">Chỗ trống</div>`; };
+  openModal("Danh hiệu","mdanh",`<div class="xs"><div class="xl tl"><div class="tman">${[...S.tw].reverse().map(titleOf).filter(Boolean).map(im).join("")}<b>${esc(S.name)}</b>${dollImg("w1")}</div><div class="tsls"><b>Đang gắn ${S.tw.length}/3</b>${[0,1,2].map(i=>slot(S.tw[i])).join("")}</div><div class="tsum"><b>+${Math.round(titleB()*100)}%</b> giá bán</div></div>
+    <div class="xr tr2"><div class="cats">${Object.keys(FT).map(k=>`<div class="${M.f===k?"on":""}" data-f="${k}">${FT[k][0]}${k==="own"?` ${n}/${TITLES.length}`:""}</div>`).join("")}</div>
+    <div class="tgrid">${L.slice(M.p*N,(M.p+1)*N).map(t=>{ const o=own(t), w=S.tw.includes(t.k), v=Math.min(t.m,t.v()||0); return `<div class="tcard ${o?"":"no"} ${w?"on":""} ${t.x?"sp":""}" ${t.x?`style="--tg:${TTS[t.x].gl}"`:""}>${im(t)}<span>${t.d}</span><div class="tft"><small>${t.rk?"Xếp hạng":t.x?"Sự kiện":TTN[t.t]} · giá bán +${TTC[t.t].b}%${t.rk?`<u>${o?`Còn ${titleTime(t.k)}`:"Giữ 24 giờ"}</u>`:""}</small>${o?`<div class="btn s ${w?"gray":"green"}" data-w="${t.k}">${w?"Gỡ xuống":"Gắn lên"}</div>`:t.m>1?`<div class="tpg">${bar(v/t.m)}<em>${t.mo?fmt(v):Math.floor(v)}/${t.mo?fmt(t.m):t.m}</em></div>`:`<em>Chưa có</em>`}</div></div>`; }).join("")||`<div class="tnone">${M.f==="own"?"Bạn chưa có danh hiệu nào":"Bạn đã có đủ danh hiệu"}</div>`}</div>${trangNut(M.p,pages)}</div></div>`,{cls:"w1040"});
+  on("[data-f]",b=>{ M.f=b.dataset.f; M.p=0; sfx("pop"); titleModal(); }); on("[data-pg]",b=>{ M.p=+b.dataset.pg; sfx("pop"); titleModal(); });
+  on("[data-w]",b=>{ const k=b.dataset.w; if(S.tw.includes(k)){ S.tw=S.tw.filter(x=>x!==k); sfx("pop"); } else { if(S.tw.length>=3) S.tw.shift(); S.tw.push(k); sfx("lvl"); } S.tw.sort((a,b)=>titleOf(a).t-titleOf(b).t); save(); titleModal(); });
   updateBadges();
 }
 

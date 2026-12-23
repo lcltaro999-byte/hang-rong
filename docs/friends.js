@@ -26,7 +26,7 @@ function frReal(p){ const o=frObj[p.gid]=frObj[p.gid]||{id:p.gid, real:1, num:+p
 const frPic = (f, k="w1", o={}) => f.real ? dollImg(k,{sex:f.sex,wear:f.wear,glow:false,...o}) : `<img ${o.id?`id="${o.id}"`:""} class="${o.cls||""}" src="hd/c${f.ch}.png">`;
 function drawFriend(b, f){
   const d = f.real && doll(dkey(f.sex,f.wear)); if(!d || !d.ok) return drawBody(b, f.ch, S.t);
-  const q=1+Math.sin(S.t*2.4)*0.012; shadow(b.x,b.y,34,9); cx.save(); cx.translate(b.x,b.y); cx.scale(2-q,q); drawDoll.put(d,"w1",0,0,{s:DSC}); cx.restore();
+  bongNguoi(b); cx.save(); cx.translate(b.x,b.y); const kk=drawKhopDoll(b,d,S.t); cx.restore(); if(kk) return; const q=1+Math.sin(S.t*2.4)*0.012; shadow(b.x,b.y,34,9); cx.save(); cx.translate(b.x,b.y); cx.scale(2-q,q); drawDoll.put(d,"w1",0,0,{s:DSC}); cx.restore();
 }
 
 // ---- bảng bạn bè

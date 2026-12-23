@@ -34,7 +34,7 @@ function tetDropDraw(d){ const b=Math.abs(Math.sin(S.t*2.6+d.r))*5, p=Math.min(1
 function tetStreet(items){
   if(!tetOn()||visit||zone!=="kp") return;
   const L=left(), R=right(), pots=[[L+70,"d_mai"],[R-70,"d_dao"],[W/2-470,"d_dao"],[W/2+470,"d_mai"]];
-  for(const [x,k] of pots) items.push({y:WALK_Y0-2, f:()=>{ const im=IMG[k]; if(!im||!im.naturalWidth) return; const h=150, w=h*im.naturalWidth/im.naturalHeight; shadow(x,WALK_Y0-4,w*0.3,8); cx.drawImage(im,x-w/2,WALK_Y0-h,w,h); }});
+  for(const [x,k] of pots) items.push({y:SLOT_Y-18, f:()=>{ const im=IMG[k]; if(!im||!im.naturalWidth) return; const h=150, w=h*im.naturalWidth/im.naturalHeight; shadow(x,SLOT_Y-20,w*0.3,8); cx.drawImage(im,x-w/2,SLOT_Y-16-h,w,h); }});
 }
 function tetSky(){
   if(!tetOn()||visit||zone!=="kp") return; const im=IMG.d_denlong; if(!im||!im.naturalWidth) return;

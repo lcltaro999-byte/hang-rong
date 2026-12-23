@@ -4,7 +4,11 @@ const W = 1152, H = 864;                 // khung gốc; trục x của thế gi
 let VW = 1152, OX = 0, Q = 1, SC = 1, PH = false, TXS = 1;            // bề ngang thật của sân khấu, lề trái, số điểm ảnh trên 1 đơn vị
 const OY = 56;                           // đẩy cảnh lên để lòng đường không bị thanh dưới che
 const left = () => -OX, right = () => W+OX;
-const WALK_Y0 = 690, WALK_Y1 = 792, SLOT_Y = 706, ROAD_Y = 834;
+const WALK_Y0 = 690, WALK_Y1 = 792, ROAD_Y = 834;
+// khu có thùng gỗ, ghế đá, gốc cây, chậu cây vẽ sát lề đường: quầy đứng thấp xuống để ở phía trước chúng
+const KP_HA = {5:32, 6:16, 7:44, 10:36, 1:20, 2:20, 3:26, 4:24, 8:24};
+let SLOT_Y = 706;
+const slotHa = () => (zone==="kp"||visit&&zone!=="farm"&&zone!=="cafe"&&zone!=="room") ? KP_HA[curKp()]||0 : 0;
 let SLOT_X = [170, 400, 740, 970];
 const CHAR_H = 150;
 const FONT = "'Baloo 2',system-ui,'Segoe UI',Roboto,Arial,sans-serif";
@@ -146,7 +150,7 @@ function loadImgs(cb){
   for(let i=1;i<=4;i++) list["ho"+i]=`ho${i}.png`;
   for(let i=1;i<=6;i++) for(const b of ["","b"]) if(HAVE.est) list["en"+i+b]=`en${i}${b}.png`;
   const keys = Object.keys(list), bar = document.getElementById("loadbar"); let done = 0;
-  for(const k of keys){ const im=new Image(); im.onload=im.onerror=()=>{ done++; if(bar) bar.style.width=done/keys.length*100+"%"; if(done===keys.length) cb(); }; im.src="hd/"+list[k]+(/^(s\d+_3|shed[34])$/.test(k)?"?v=58":""); IMG[k]=im; }
+  for(const k of keys){ const im=new Image(); im.onload=im.onerror=()=>{ done++; if(bar) bar.style.width=done/keys.length*100+"%"; if(done===keys.length) cb(); }; im.src="hd/"+list[k]+(/^(s\d+_3|shed[34])$/.test(k)?"?v=61":""); IMG[k]=im; }
 }
 
 // ================= ÂM THANH (tự tạo, không bản quyền) =================
@@ -301,7 +305,7 @@ const pick = a => a[Math.floor(Math.random()*a.length)];
 function mkBody(x,y){ return {x, y, vx:0, vy:0, face:1, phase:0, sq:0, sqv:0, moving:false, tilt:0}; }
 function resetPlayer(){ player = mkBody(W/2, 752); player.tx=W/2; player.ty=752; dust=[]; sparks=[]; vehicles=[]; }
 function friendTitle(f){ return [f.lv>=20?"lang":f.lv>=12?"tran":f.lv>=6?"rao":"moi"]; }
-function setZone(z){ says=[]; if(zone==="cafe"){ cfPeople=[]; cnStop(); } if(zone==="room") roomLeave(); if(zone==="lot") lotLeave(); if(zone==="farm") farmOut(); zone=z; npcs=[]; floats=[]; resetPlayer(); if(z==="home"){ player.x=player.tx=W/2+homeSp()/2; player.y=player.ty=786; } else if(z!=="lot"&&z!=="farm"&&z!=="cafe"){ for(let i=0;i<3;i++) spawnNpc(true); } rideReset(); petReset(); if(z==="farm") farmIn(); if(z==="cafe") cfIn(); hudUpdate(); }
+function setZone(z){ says=[]; if(zone==="cafe"){ cfPeople=[]; cnStop(); } if(zone==="room") roomLeave(); if(zone==="lot") lotLeave(); if(zone==="farm") farmOut(); zone=z; SLOT_Y=706+slotHa(); npcs=[]; floats=[]; resetPlayer(); if(z==="home"){ player.x=player.tx=W/2+homeSp()/2; player.y=player.ty=786; } else if(z!=="lot"&&z!=="farm"&&z!=="cafe"){ for(let i=0;i<3;i++) spawnNpc(true); } rideReset(); petReset(); if(z==="farm") farmIn(); if(z==="cafe") cfIn(); hudUpdate(); }
 let zone = "kp";   // kp = khu phố bán hàng, home = khu nhà, market = khu chợ đầu mối
 function curSlots(){ return zone==="farm"||zone==="cafe"||visit&&zone==="room" ? [null,null,null,null] : visit ? visit.stalls : (zone==="kp" ? S.stalls[S.kp] : [null,null,null,null]); }
 function curKp(){ return visit ? visit.kp : S.kp; }
@@ -323,7 +327,7 @@ let friends = [];
 function spawnNpc(mid){
   if(npcs.length >= Math.round(9*VW/W)) return;
   const fromLeft = Math.random()<0.5;
-  const n = Object.assign(mkBody(mid?rnd(left()+140,right()-140):(fromLeft?left()-60:right()+60), rnd(WALK_Y0+28, WALK_Y1)), { spr:pick([1,2,3,4,5,6,7,8]), spd:rnd(26,40)*(fromLeft?1:-1),
+  const n = Object.assign(mkBody(mid?rnd(left()+140,right()-140):(fromLeft?left()-60:right()+60), rnd(SLOT_Y+12, WALK_Y1)), { spr:pick([1,2,3,4,5,6,7,8]), spd:rnd(26,40)*(fromLeft?1:-1),
     state:"walk", t:0, say:null, sayT:0, tx:null, stall:null });
   n.face = fromLeft?1:-1;
   const cand = [], wt = [];
@@ -426,10 +430,8 @@ function update(dt){
   if(!visit && !riding() && !hop){ if(Math.random()<(player.moving?dt*28:dt*7)) emitSparks(player,1); }
   for(const f of floats){ f.t+=dt; f.y-=30*dt; } floats = floats.filter(f=>f.t<1.6);
   vehT -= dt;
-  if(vehT<=0 && zone!=="farm" && zone!=="cafe" && (visit&&zone!=="room"||zone==="kp")){ vehT = rnd(7,14); const bus = Math.random()<0.18, r = Math.random()<0.5, spr = pick([1,2,3,4,5,6,7,8].filter(i=>IMG[`r${i}_0`].naturalWidth));
-    vehicles.push({k: bus?4:pick([0,1,2,3]), x: r?left()-220:right()+220, v:(r?1:-1)*rnd(95,150), y: ROAD_Y, r:spr, s:Math.random()*6}); }
-  for(const v of vehicles) v.x += v.v*dt;
-  vehicles = vehicles.filter(v=>v.x>left()-300 && v.x<right()+300);
+  if(vehT<=0 && zone!=="farm" && zone!=="cafe" && (visit&&zone!=="room"||zone==="kp")){ vehT = rnd(4.5,10); themXe(); }
+  chayXe(dt);
   if(police>0) police-=dt;
   if(rush>0){ rush-=dt; if(rush<=0) toast("Hết giờ cao điểm rồi, phố thưa khách lại."); }
   if(!visit && zone==="kp"){ eventT -= dt; if(eventT<=0){ eventT = rnd(60,100); randomEvent(); } }
@@ -528,7 +530,7 @@ function drawRider(ch, k, x, y, h, flip, t, sp){
   return true;
 }
 const RIDE_H = [172,166,172,182];      // Wave, mô tô, tay ga, ba gác
-function draw(){
+function draw(){ SLOT_Y=706+slotHa();
   const home = zone==="home"&&!visit, market = zone==="market"&&!visit;
   const room = zone==="room"&&(!visit||visit.dk);
   const lot = zone==="lot"&&!visit, farm = zone==="farm", cafe = zone==="cafe"&&!visit;
@@ -544,12 +546,12 @@ function draw(){
   for(const n of npcs) items.push({y:n.y, f:()=>{ drawBody(n,n.spr,n.t); }});
   if(!visit) items.push({y:player.y, f:()=>drawPlayer()});
   else { const fb = visit.body || (visit.body = mkBody(576,752)), vx = farm?205:room?290:576, vy = farm?720:room?800:752; fb.x=vx; fb.y=vy; items.push({y:vy, f:()=>{ drawFriend(fb, visit); bubble(vx, vy-CHAR_H-10, visit.name+" (Lv "+visit.lv+")"); drawTitles(vx, vy-CHAR_H-46, friendTitle(visit), "m"); }}); }
-  items.sort((a,b)=>a.y-b.y).forEach(o=>o.f()); if(room) roomNight(); if(farm) farmOver(); if(cafe) cafeOver();
+  items.sort((a,b)=>a.y-b.y).forEach(o=>o.f()); veDongXe(); drawKhoi(0.016); if(window.N3&&N3.dang) N3.phu(); veDen(); if(lot) lotOver(); if(room) roomNight(); if(farm) farmOver(); if(cafe) cafeOver();
   drawDust(0.016); drawSparks(0.016); drawMotes(0.016); drawCoins(0.016);
   for(const [x,y,t,p] of cries){ cx.save(); cx.translate(Math.max(left()+150,Math.min(right()-150,x)),y); cx.scale(0.6+0.4*p,0.6+0.4*p); cx.globalAlpha=p; bubble(0,0,t); cx.restore(); } cries=[];
   for(const n of npcs) if(n.say) bubble(n.x, n.y-CHAR_H-10, n.say);      // thoại nằm trên người và đồng xu
   if(!visit) drawSays();
-  for(const v of vehicles){ if(v.sayT>0) bubble(v.x,v.y-RIDE_H[v.k]-14,v.say); if(v.k===4){ shadow(v.x,v.y-4,150,12); drawSpr(IMG.p5, v.x, v.y+Math.sin(S.t*16+v.s)*0.6, 205, v.v<0); } else drawRider(v.r, v.k, v.x, v.y, RIDE_H[v.k], v.v<0, S.t+v.s, 100); }
+  for(const v of vehicles) if(v.sayT>0) bubble(v.x,v.y-caoXe(v)-14,v.say);
   for(const f of floats){ const k=f.t/1.6, z=Math.min(1,f.t*7); cx.globalAlpha=Math.max(0,1-k*k); cx.save(); cx.translate(f.x,f.y); cx.scale(0.6+0.4*z,0.6+0.4*z); cx.font="800 28px "+FONT; cx.textAlign="center"; cx.lineJoin="round"; cx.lineWidth=7; cx.strokeStyle="#4a2108"; cx.strokeText(f.txt,0,0); cx.fillStyle=f.col; cx.fillText(f.txt,0,0); cx.restore(); cx.globalAlpha=1; }
   if(!visit && zone==="kp") sl.forEach((s,i)=>{ if(!s) drawEmptySlot(i); });
   if(police>0) tag("Công an đang dẹp vỉa hè: "+Math.ceil(police)+"s", "#d62f2f");
@@ -651,7 +653,7 @@ cv.addEventListener("pointerdown", e=>{
     }
   }
   if(!visit){
-    player.tx = Math.max(left()+60,Math.min(right()-60,p.x)); player.ty = Math.max(WALK_Y0+28,Math.min(WALK_Y1,p.y));
+    player.tx = Math.max(left()+60,Math.min(right()-60,p.x)); player.ty = Math.max(SLOT_Y+12,Math.min(WALK_Y1,p.y));
     floatText(player.tx, player.ty-6, "•", "#fff");
   }
 });

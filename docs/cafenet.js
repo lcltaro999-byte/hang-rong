@@ -55,7 +55,7 @@ function cnDraw(o){
   if(o.set&&o.fx) setVfx(cx, o.set, b.x, b.y, CHAR_H, t+o.ei%7, false); cx.globalAlpha = o.a;
   if(!d.ok) drawBody(b, o.sex==="f"?2:1, t);
   else { const bt = t*2.1*Math.PI, br = b.moving?Math.abs(Math.sin(b.phase*Math.PI))*0.012:Math.sin(t*2.1+b.x)*0.014, rot = b.moving?b.tilt:em==="note"?Math.sin(bt*0.5)*0.11:em==="mad"?Math.sin(t*38)*0.02:em==="zz"?0.06:Math.sin(t*0.9+b.x)*0.02;
-    shadow(b.x,b.y,34,9); cx.save(); cx.translate(b.x, b.y-(em==="note"&&!b.moving?Math.abs(Math.sin(bt))*9:0)); cx.rotate(rot); cx.scale((b.face<0?-1:1)*(1-br*0.8), 1+br); drawDoll.put(d,k,0,0,{s:DSC}); cx.restore(); }
+    bongNguoi(b); cx.save(); cx.translate(b.x, b.y-(em==="note"&&!b.moving?Math.abs(Math.sin(bt))*9:0)); cx.rotate(rot); cx.scale(matNguoi(b)*(1-br*0.8), 1+br); if(!drawKhopDoll(b,d,t,{bare:1})) drawDoll.put(d,k,0,0,{s:DSC}); cx.restore(); }
   if(o.set&&o.fx){ cx.globalAlpha = o.a; setVfx(cx, o.set, b.x, b.y, CHAR_H, t+o.ei%7, true); }
   cx.globalAlpha = o.a; const y = b.y-CHAR_H-(o.wear.hat?22:12); label(b.x, y, o.n, o.set?SETS[o.set].c:"#b9f5a0", 16);
   cx.font = `700 ${16*TXS}px `+FONT; const w = cx.measureText(o.n).width; cx.fillStyle = "#39d353"; cx.strokeStyle = "#0d3b17"; cx.lineWidth = 2; cx.beginPath(); cx.arc(b.x-w/2-11, y-5, 5, 0, 7); cx.fill(); cx.stroke();

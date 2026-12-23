@@ -28,7 +28,7 @@ function homeH(i){                                             // chiều cao c�
   if(i===1){ const l=S.house.lvl; return l<1?96:homeFit(IMG["ho"+l])[1]; }
   const l=S.lot.lv; return !l?96:shedIm(l)?homeFit(shedIm(l))[1]:272*homeW()/440;
 }
-function drawHomeZone(){
+function drawHomeZone(){ if(S.lot.lv) lotIm(S.lot.lv);
   const y=HOME_Y, put1=(im,x)=>{ const [w,h]=homeFit(im); shadow(x,y-4,w*0.47,15); drawSpr(im,x,y,h); return w; };
   const ex=homeX(0), ew=put1(estIm(hsel,estLv(hsel)||1),ex); if(!estLv(hsel)) signBoard(ex-ew*0.2,y+30,"BÁN NHÀ",fmt(EST[hsel].cost),null);
   const lv=S.house.lvl, hx=homeX(1); if(!lv) signBoard(hx,y,"ĐẤT BÁN",fmt(HOUSE[0].cost),null); else { const hw=put1(IMG["ho"+lv],hx); if(lv>=2) hdDraw(hx,y,hw,homeFit(IMG["ho"+lv])[1]); if(lv===1) signBoard(hx,y+6,"Đất của "+S.name,"Sẵn sàng xây nhà",null); }
@@ -67,7 +67,7 @@ function houseHtml(){
     return tabs+(lv?`<div class="hinfo"><div><span>${LOT[lv].n}</span><b>${LOT[lv].sl} chỗ</b></div><div><span>Tự thu</span><b>${fmt(lotInc())}/phút</b></div></div>
       <div class="rent"><div><span>Tiền giữ xe đang chờ</span><b>${fmt(a)}</b></div><div class="btn green" data-lc ${a<1000?"disabled":""}>Thu tiền</div></div>${bar(S.lot.acc/((lotInc()||1)*LOT_CAP))}
       <div class="hbig"><div class="btn blue" data-hl>Vào bãi</div><div class="btn" data-lm>${S.lot.g?"":"Thuê người, "}nâng cấp</div></div>`:`<p class="hp">Mở bãi giữ xe để có thêm tiền đều đặn. Vào bãi tự tay nhận và trả xe còn được tiền boa.</p>`)
-      +(nx?`<div class="upg"><img src="${lotPic(lv+1)}"><div><b>${nx.n}</b><small>${nx.d}</small><div class="btn" data-lm>${lv?"Nâng":"Mở bãi"} ${fmt(nx.cost)}</div></div></div>${moneyLeft(nx.cost)}`:`<div class="upg one"><b><img class=ic src=hd/e/trophy.svg> Bãi xe đã xịn nhất rồi!</b></div>`);
+      +(nx?`<div class="upg"><img src="hd/bai${lv+1}.webp"><div><b>${nx.n}</b><small>${nx.d}</small><div class="btn" data-lm>${lv?"Nâng":"Mở bãi"} ${fmt(nx.cost)}</div></div></div>${moneyLeft(nx.cost)}`:`<div class="upg one"><b><img class=ic src=hd/e/trophy.svg> Bãi xe đã xịn nhất rồi!</b></div>`);
   }
   if(htab===2){
     const e=EST[hsel], l=estLv(hsel), c=l?estUp(hsel):e.cost, lock=!l&&S.lvl<e.lv, mx=l>=EST_MAX;
